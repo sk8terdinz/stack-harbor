@@ -10,6 +10,15 @@
 <meta name="apple-mobile-web-app-title" content="Stack Harbor">
 <meta name="description" content="A calm stacking game. Tap to drop, stack ten containers and send the ship.">
 <title>Stack Harbor</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stack Harbor">
+<meta property="og:title" content="Stack Harbor: a calm stacking game">
+<meta property="og:description" content="Tap to drop, stack ten containers and send the ship. Can you beat my score?">
+<meta property="og:url" content="https://sk8terdinz.github.io/stack-harbor/">
+<meta property="og:image" content="https://sk8terdinz.github.io/stack-harbor/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2438'/%3E%3Crect x='13' y='40' width='38' height='12' rx='2' fill='%23c66a4b'/%3E%3Crect x='17' y='26' width='38' height='12' rx='2' fill='%232f7d78'/%3E%3Crect x='11' y='12' width='38' height='12' rx='2' fill='%23e4d5b7'/%3E%3C/svg%3E">
@@ -216,6 +225,19 @@
     background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .16) 0 1.5px, transparent 1.5px 6px), linear-gradient(rgba(255, 255, 255, .12), rgba(0, 0, 0, .14));
     box-shadow: 0 3px 6px rgba(0, 0, 0, .25);
   }
+  .share {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 12px;
+    height: 44px; padding: 0 24px; border-radius: 999px; box-sizing: border-box;
+    background: #25d366; color: #06301a; text-decoration: none; pointer-events: auto;
+    font: 600 13px var(--font); letter-spacing: .06em;
+    box-shadow: 0 10px 26px rgba(10, 60, 30, .28), inset 0 1px 0 rgba(255, 255, 255, .35);
+    transition: transform .15s ease, filter .2s;
+  }
+  .share[hidden] { display: none; }
+  .share:hover { filter: brightness(1.05); }
+  .share:active { transform: scale(.97); }
+  .share svg { width: 18px; height: 18px; }
+
   /* ---------- Scoreboard ---------- */
   .round[hidden], .link[hidden] { display: none; }
   .links { display: flex; justify-content: center; gap: 2px; }
@@ -328,6 +350,10 @@
       </div>
     </form>
     <button class="play" id="againBtn">Play again</button>
+    <a class="share" id="shareWa" href="https://wa.me/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/></svg>
+      Share on WhatsApp
+    </a>
     <div class="links">
       <button class="link" id="overBoard" hidden>Scoreboard</button>
       <button class="link" id="overShop">Harbor shop</button>
@@ -2070,6 +2096,7 @@ async function submitRun(run) {
     });
     clearPending();
     const row = rows && rows[0];
+    if (row && row.best <= run.score) { lastRank = row.rank; updateShare(run); }
     if (row) setRankLine(row.best > run.score ? `Rank #${row.rank} · your best is ${row.best}` : `Rank #${row.rank} on the scoreboard`);
     else setRankLine('');
   } catch (e) {
@@ -2079,8 +2106,23 @@ async function submitRun(run) {
     setRankLine('Offline. Your score will be posted next time.', true);
   }
 }
+/* ================= Share on WhatsApp ================= */
+const GAME_URL = 'https://sk8terdinz.github.io/stack-harbor/';
+let lastRank = 0;
+function updateShare(run) {
+  if (!run) return;
+  $('shareWa').hidden = run.score <= 0;
+  const bits = [`Perfect streak ×${run.streak}`, run.ships === 1 ? '1 ship sent' : `${run.ships} ships sent`];
+  if (lastRank) bits.push(`Rank #${lastRank}`);
+  const text = `I scored ${run.score} in Stack Harbor 🚢\n${bits.join(' · ')}\nCan you beat me? ${GAME_URL}`;
+  $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+}
+$('shareWa').addEventListener('click', () => buzz(12));
+
 function boardAfterRun(run) {
   lastRun = run;
+  lastRank = 0;
+  updateShare(run);
   setRankLine('');
   $('nameForm').hidden = true;
   if (!boardOn || run.score <= 0) return;
