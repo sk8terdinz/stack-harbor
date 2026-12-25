@@ -147,6 +147,69 @@
   .chips .hide { display: none; }
   .newbest.bonus { color: var(--gold); background: transparent; box-shadow: inset 0 0 0 1px var(--gold); }
 
+  /* ---------- Daily missions ---------- */
+  .mbar {
+    display: flex; align-items: center; gap: 10px; width: min(340px, 90vw); box-sizing: border-box; margin: -6px 0 16px;
+    padding: 8px 10px 8px 14px; border-radius: 16px; cursor: pointer; color: #fff; text-align: left; font: 600 13px var(--font);
+    border: 1px solid rgba(255, 255, 255, .16); background: rgba(15, 22, 38, .26);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform .15s ease, background .2s;
+  }
+  .mbar:hover { background: rgba(15, 22, 38, .42); }
+  .mbar:active { transform: scale(.98); }
+  .mbar svg { flex: none; width: 18px; height: 18px; opacity: .85; }
+  .mbar .mlabel { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mdots { display: flex; gap: 5px; align-items: center; }
+  .mdots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+  .mdots i.on { background: var(--gold); }
+  .mdots span { margin-left: 4px; font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
+  .mclaim { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1a2233; background: linear-gradient(#fff3d2, #e9c47a); animation: glow 1.8s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(255, 226, 168, .18); } }
+
+  #missions { justify-content: flex-start; padding: 0; }
+  .mlist { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; overflow-y: auto; padding: 2px; margin-left: -2px; margin-right: -2px; }
+  .mitem {
+    display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 12px;
+    border-radius: 16px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); transition: border-color .3s, background .3s;
+  }
+  .mitem.ready { border-color: rgba(255, 226, 168, .75); background: rgba(255, 226, 168, .08); }
+  .mitem.claimed { opacity: .62; }
+  .mitem.pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+  .mring { width: 40px; height: 40px; position: relative; }
+  .mring svg { width: 40px; height: 40px; transform: rotate(-90deg); }
+  .mring .tick { position: absolute; inset: 0; display: grid; place-items: center; transform: none; }
+  .mring .tick svg { width: 18px; height: 18px; transform: none; }
+  .mtier { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; opacity: .7; }
+  .mtext { min-width: 0; }
+  .mtitle { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .mprog { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+  .mtrack { flex: 1; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+  .mtrack b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #e9c47a, #fff0c8); transition: width .6s cubic-bezier(.2, .9, .2, 1); }
+  .mnum { font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mitem .buy { width: auto; margin: 0; height: 34px; padding: 0 14px; font-size: 12px; letter-spacing: .04em; }
+  .mreward { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--gold); opacity: .9; white-space: nowrap; }
+  .mreward.done { color: #fff; opacity: .7; font-weight: 600; }
+  .mbonus { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 12px 12px 16px; border-radius: 16px; border: 1px dashed rgba(255, 226, 168, .4); }
+  .mbonus.ready { border-style: solid; border-color: rgba(255, 226, 168, .8); background: rgba(255, 226, 168, .1); }
+  .mbonus .mtext { flex: 1; }
+  .mbonus .mtitle { font-size: 13.5px; }
+  .mbonus .msub { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; opacity: .66; }
+  .mbonus .buy { width: auto; margin: 0; height: 34px; padding: 0 14px; font-size: 12px; letter-spacing: .04em; }
+  .mfoot { margin-top: 12px; text-align: center; font-size: 12px; opacity: .6; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 26px); z-index: 20; display: flex; align-items: center; gap: 11px;
+    padding: 9px 14px 9px 10px; border-radius: 999px; color: #fff; pointer-events: none; white-space: nowrap;
+    background: rgba(14, 20, 36, .7); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 226, 168, .55); box-shadow: 0 14px 40px rgba(5, 10, 25, .35);
+    transform: translate(-50%, 14px) scale(.96); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), opacity .3s;
+  }
+  .toast.on { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  .toast .tk { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#fff3d2, #e9c47a); color: #1a2233; }
+  .toast .tk svg { width: 14px; height: 14px; }
+  .toast small { display: block; font-size: 9px; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--gold); }
+  .toast span { font-size: 13px; font-weight: 600; }
+  .toast em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--gold); margin-left: 4px; }
+
   #over { justify-content: center; }
   .card {
     width: min(340px, 86vw); box-sizing: border-box; padding: 30px 28px 26px; border-radius: 28px; text-align: center;
@@ -204,7 +267,7 @@
   }
   .screen.hidden .sheet { transform: translateY(-40px); }
   @media (min-width: 900px) {
-    #shop, #board { justify-content: center; align-items: flex-start; padding-left: 28px; }
+    #shop, #board, #missions { justify-content: center; align-items: flex-start; padding-left: 28px; }
     .sheet { width: 440px; max-height: calc(100vh - 56px); border-radius: 28px; border: 1px solid rgba(255, 255, 255, .14); padding-top: 24px; }
     .screen.hidden .sheet { transform: translateX(-40px); }
   }
@@ -349,6 +412,11 @@
       <span class="dtext"><span class="dkick" id="dailyKick">Daily challenge</span><span class="dname" id="dailyName">Calm Seas</span><span class="dsub" id="dailySub">Coral Bay · 6h 10m left</span></span>
       <span class="dright" id="dailyRight"><span class="dchip">+25</span></span>
     </button>
+    <button class="mbar" id="missionsBtn" aria-label="Daily missions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M15 5.5h2.5A1.5 1.5 0 0 1 19 7v12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V7a1.5 1.5 0 0 1 1.5-1.5H9"/><path d="M8.5 12.5l2 2 4-4.5"/></svg>
+      <span class="mlabel">Daily missions</span>
+      <span id="mbarRight"></span>
+    </button>
     <div class="row">
       <button class="play" id="playBtn">Play</button>
       <button class="round" id="shopBtn" aria-label="Harbor shop" title="Harbor shop">
@@ -425,6 +493,21 @@
     <button class="play done" id="boardDone">Done</button>
   </div>
 </div>
+
+<div class="screen hidden" id="missions">
+  <div class="sheet" role="dialog" aria-label="Daily missions">
+    <div class="sheet-head">
+      <div><div class="kicker">Daily missions</div><h2>Today’s orders</h2></div>
+      <div class="pill"><span class="coin"></span><span id="missionCoins">0</span></div>
+    </div>
+    <div class="mlist" id="missionList"></div>
+    <div class="mbonus" id="missionBonus"></div>
+    <div class="mfoot" id="missionFoot"></div>
+    <button class="play done" id="missionsDone">Done</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="screen hidden" id="shop">
   <div class="sheet" role="dialog" aria-label="Harbor shop">
@@ -774,6 +857,7 @@ function titleMeta() {
   el.bestT.textContent = best; el.coinsT.textContent = coins;
   if (typeof updateBadge === 'function') updateBadge();
   if (typeof renderDaily === 'function') renderDaily();
+  if (typeof renderMbar === 'function') renderMbar();
 }
 el.mute.classList.toggle('muted', AU.muted);
 
@@ -897,6 +981,9 @@ function land(d) {
   else st.combo = 0;
   st.score += pts;
   bump(el.score);
+  missionEvent('blocks');
+  if (perfect) { missionEvent('perfects'); missionEvent('streak', st.combo, true); }
+  missionEvent('score', st.score, true);
 
   // tower reacts
   st.wobbleV += perfect ? rand(-0.03, 0.03) : -dir * Math.min(0.2, 0.03 + ad / CW * 0.35);
@@ -981,6 +1068,8 @@ function showOver() {
   $('overShips').textContent = st.ships;
   $('overStreak').textContent = '×' + st.bestStreak;
   $('overCoins').textContent = '+' + st.runCoins;
+  missionEvent('runs');
+  if (dailyRun) missionEvent('daily', 1, true);
   boardAfterRun({ score: st.score, streak: st.bestStreak, ships: st.ships, blocks: st.blocksRun, daily: dailyRun, day: st.runDay });
   el.hud.classList.remove('on');
   el.over.classList.remove('hidden');
@@ -996,7 +1085,9 @@ function startDepart(scored) {
   st.mode = 'depart'; st.departT = 0; st.hang = null;
   if (scored) {
     const earn = (10 + st.perfectsShip * 2) * (XMAS ? 2 : 1);   // double coins over the holidays
+    if (st.perfectsShip >= 6) missionEvent('cleanShip', 1, true);
     st.ships++; st.runCoins += earn; coins += earn; st.perfectsShip = 0;
+    missionEvent('ships'); missionEvent('runShips', st.ships, true);
     store.set('coins', coins);
     SFX.horn();
     setTimeout(() => { SFX.coin(); bump(el.coinPill); hud(); }, 700);
@@ -2000,6 +2091,7 @@ addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;          // typing a name
   if (st.shopOpen) { if (e.code === 'Escape') closeShop(); return; }
   if (st.boardOpen) { if (e.code === 'Escape') closeBoard(); return; }
+  if (st.missionsOpen) { if (e.code === 'Escape') closeMissions(); return; }
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (e.repeat) return;
@@ -2022,8 +2114,7 @@ function renderDaily() {
   const start = Date.parse(daily.day + 'T00:00:00Z'), dt = new Date(start);
   $('dailyDate').textContent = dt.getUTCDate();
   $('dailyMonth').textContent = MONTHS[dt.getUTCMonth()];
-  const left = Math.max(0, start + 864e5 - Date.now()), hh = Math.floor(left / 36e5), mm = Math.floor(left % 36e5 / 6e4);
-  $('dailyKick').textContent = 'Daily · ' + (hh ? hh + 'h ' + mm + 'm' : Math.max(1, mm) + 'm') + ' left';
+  $('dailyKick').textContent = 'Daily · ' + leftText(daily.day) + ' left';
   $('dailyName').textContent = m.name;
   $('dailySub').textContent = h.name + ' · ' + m.desc;
   const d = dailyLocal();
@@ -2031,7 +2122,149 @@ function renderDaily() {
     : `<span class="dchip"><span class="coin"></span>+${DAILY_BONUS}</span>`;
   $('dailyBtn').setAttribute('aria-label', `Play the daily challenge: ${m.name}, ${h.name}, ${m.desc}`);
 }
-setInterval(() => { if (st.mode === 'title') renderDaily(); }, 30000);
+function leftText(day) {                       // time until that UTC day ends
+  const left = Math.max(0, Date.parse(day + 'T00:00:00Z') + 864e5 - Date.now()), hh = Math.floor(left / 36e5), mm = Math.floor(left % 36e5 / 6e4);
+  return hh ? hh + 'h ' + mm + 'm' : Math.max(1, mm) + 'm';
+}
+setInterval(() => { if (st.mode === 'title') { renderDaily(); renderMbar(); } }, 30000);
+
+/* ================= Daily missions ================= */
+// Three a day (one easy, one medium, one hard), the same for everyone, new with the daily challenge.
+// Progress is kept on this device only.
+const MISSIONS = [
+  { id: 'streak5',  tier: 0, kind: 'streak',    n: 5,   reward: 20, text: 'Land a ×5 perfect streak' },
+  { id: 'perf15',   tier: 0, kind: 'perfects',  n: 15,  reward: 20, text: 'Land 15 perfect drops' },
+  { id: 'ships3',   tier: 0, kind: 'ships',     n: 3,   reward: 20, text: 'Send 3 ships' },
+  { id: 'blocks40', tier: 0, kind: 'blocks',    n: 40,  reward: 20, text: 'Stack 40 containers' },
+  { id: 'daily1',   tier: 0, kind: 'daily',     n: 1,   reward: 20, text: 'Finish a daily challenge run' },
+  { id: 'runs3',    tier: 0, kind: 'runs',      n: 3,   reward: 15, text: 'Play 3 runs' },
+  { id: 'streak8',  tier: 1, kind: 'streak',    n: 8,   reward: 30, text: 'Land a ×8 perfect streak' },
+  { id: 'run2',     tier: 1, kind: 'runShips',  n: 2,   reward: 30, text: 'Send 2 ships in one run' },
+  { id: 'score60',  tier: 1, kind: 'score',     n: 60,  reward: 30, text: 'Score 60 in one run' },
+  { id: 'perf35',   tier: 1, kind: 'perfects',  n: 35,  reward: 30, text: 'Land 35 perfect drops' },
+  { id: 'blocks80', tier: 1, kind: 'blocks',    n: 80,  reward: 30, text: 'Stack 80 containers' },
+  { id: 'streak12', tier: 2, kind: 'streak',    n: 12,  reward: 50, text: 'Land a ×12 perfect streak' },
+  { id: 'run4',     tier: 2, kind: 'runShips',  n: 4,   reward: 50, text: 'Send 4 ships in one run' },
+  { id: 'score150', tier: 2, kind: 'score',     n: 150, reward: 50, text: 'Score 150 in one run' },
+  { id: 'clean6',   tier: 2, kind: 'cleanShip', n: 1,   reward: 45, text: 'Send a ship with 6 perfect drops' },
+  { id: 'ships8',   tier: 2, kind: 'ships',     n: 8,   reward: 45, text: 'Send 8 ships' }
+];
+const MISSION_BONUS = 50;
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let mState = null;
+function missionsToday() {
+  const day = TEST_DAY || dayKey();
+  if (mState && mState.day === day) return mState;
+  let s = null;
+  try { s = JSON.parse(store.get('missions', 'null')); } catch (e) {}
+  if (!s || s.day !== day || typeof s.prog !== 'object' || !Array.isArray(s.claimed)) s = { day, prog: {}, claimed: [], bonus: false };
+  const r = mulberry32(hashStr('missions:' + day)), list = [];
+  for (const tier of [0, 1, 2]) {             // never two missions of the same kind
+    const pool = MISSIONS.filter(m => m.tier === tier && !list.some(x => x.kind === m.kind));
+    list.push(pool[Math.floor(r() * pool.length)]);
+  }
+  s.list = list;
+  return (mState = s);
+}
+function saveMissions() {
+  const { day, prog, claimed, bonus } = mState;
+  store.set('missions', JSON.stringify({ day, prog, claimed, bonus }));
+}
+const mProg = m => Math.min(mState.prog[m.id] || 0, m.n);
+const mDone = m => mProg(m) >= m.n;
+const allClaimed = s => s.list.every(m => s.claimed.includes(m.id));
+
+// kind: what happened; value: how much; max: true when value is a best-so-far, not a count to add
+function missionEvent(kind, value = 1, max = false) {
+  const s = missionsToday();
+  let changed = false;
+  for (const m of s.list) {
+    if (m.kind !== kind || mDone(m)) continue;
+    const before = s.prog[m.id] || 0, now = Math.min(m.n, max ? Math.max(before, value) : before + value);
+    if (now === before) continue;
+    s.prog[m.id] = now; changed = true;
+    if (now >= m.n) missionToast(m);
+  }
+  if (changed) saveMissions();
+}
+
+const TOAST_MS = params.has('ff') && params.get('after') === 'toast' ? 60000 : 2600;   // tests hold it on screen
+const toastQ = [];
+let toastBusy = false;
+function missionToast(m) { toastQ.push(m); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const m = toastQ.shift(), t = $('toast');
+  if (!m) { toastBusy = false; return; }
+  toastBusy = true;
+  t.innerHTML = `<span class="tk">${CHECK_SVG}</span><span><small>Mission complete</small>${m.text}<em>+${m.reward}</em></span>`;
+  t.classList.add('on');
+  SFX.perfect(7); buzz([10, 40, 10]);
+  setTimeout(() => { t.classList.remove('on'); setTimeout(nextToast, 450); }, TOAST_MS);
+}
+
+function renderMbar() {
+  const s = missionsToday();
+  const ready = s.list.filter(m => mDone(m) && !s.claimed.includes(m.id)).reduce((a, m) => a + m.reward, 0)
+    + (allClaimed(s) && !s.bonus ? MISSION_BONUS : 0);
+  const done = s.list.filter(mDone).length;
+  $('mbarRight').innerHTML = ready ? `<span class="mclaim">Claim +${ready}</span>`
+    : `<span class="mdots">${s.list.map(m => `<i class="${mDone(m) ? 'on' : ''}"></i>`).join('')}<span>${done}/3</span></span>`;
+}
+function renderMissions(popId) {
+  const s = missionsToday(), C = 2 * Math.PI * 17;
+  $('missionCoins').textContent = coins;
+  $('missionList').innerHTML = s.list.map(m => {
+    const p = mProg(m), done = p >= m.n, claimed = s.claimed.includes(m.id);
+    const arc = p ? `<circle cx="20" cy="20" r="17" fill="none" stroke="#ffe2a8" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p / m.n)).toFixed(1)}"/>` : '';
+    const ring = `<div class="mring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3"/>${arc}</svg>` +
+      (done ? `<span class="tick" style="color:#ffe2a8">${CHECK_SVG}</span>` : `<span class="mtier">${['I', 'II', 'III'][m.tier]}</span>`) + '</div>';
+    const right = claimed ? '<span class="mreward done">Claimed</span>'
+      : done ? `<button class="buy price" data-claim="${m.id}"><span class="coin"></span>Claim ${m.reward}</button>`
+      : `<span class="mreward"><span class="coin"></span>${m.reward}</span>`;
+    return `<div class="mitem${done && !claimed ? ' ready' : ''}${claimed ? ' claimed' : ''}${popId === m.id ? ' pop' : ''}">${ring}
+      <div class="mtext"><div class="mtitle">${m.text}</div><div class="mprog"><div class="mtrack"><b style="width:${Math.round(p / m.n * 100)}%"></b></div><span class="mnum">${p} / ${m.n}</span></div></div>${right}</div>`;
+  }).join('');
+  const all = allClaimed(s), b = $('missionBonus');
+  b.className = 'mbonus' + (all && !s.bonus ? ' ready' : '') + (popId === 'bonus' ? ' pop' : '');
+  b.innerHTML = `<div class="mtext"><div class="mtitle">Complete all three</div><span class="msub">${s.bonus ? 'Bonus collected. New orders tomorrow.' : 'Claim every mission for a bonus'}</span></div>` +
+    (s.bonus ? '<span class="mreward done">Claimed</span>'
+      : all ? `<button class="buy price" data-claim="bonus"><span class="coin"></span>Claim ${MISSION_BONUS}</button>`
+      : `<span class="mreward"><span class="coin"></span>${MISSION_BONUS}</span>`);
+  $('missionFoot').textContent = 'New missions in ' + leftText(s.day);
+}
+$('missions').addEventListener('click', e => {
+  const b = e.target.closest('[data-claim]');
+  if (!b) return;
+  const s = missionsToday(), id = b.dataset.claim;
+  let amt = 0;
+  if (id === 'bonus') {
+    if (s.bonus || !allClaimed(s)) return;
+    s.bonus = true; amt = MISSION_BONUS;
+  } else {
+    const m = s.list.find(x => x.id === id);
+    if (!m || !mDone(m) || s.claimed.includes(id)) return;
+    s.claimed.push(id); amt = m.reward;
+  }
+  coins += amt; store.set('coins', coins); saveMissions();
+  SFX.coin(); buzz([12, 30, 12]);
+  renderMissions(id);
+  bump($('missionCoins').parentNode);
+});
+function openMissions() {
+  audioInit();
+  st.missionsOpen = true;
+  el.title.classList.add('hidden');
+  $('missions').classList.remove('hidden');
+  renderMissions();
+}
+function closeMissions() {
+  st.missionsOpen = false;
+  $('missions').classList.add('hidden');
+  titleMeta();
+  el.title.classList.remove('hidden');
+}
+$('missionsBtn').addEventListener('click', openMissions);
+$('missionsDone').addEventListener('click', closeMissions);
 el.mute.addEventListener('click', toggleMute);
 function toggleMute() {
   AU.muted = !AU.muted;
@@ -2437,10 +2670,26 @@ titleMeta();
 spawnHang(true);
 hud();
 if (params.has('board') && boardOn) openBoard(params.get('board'));
+if (params.has('ff') && params.has('mfill')) {     // test helper: 1 = all done, 2 = also claimed
+  const s = missionsToday();
+  s.list.forEach(m => { s.prog[m.id] = m.n; });
+  if (params.get('mfill') === '2') s.claimed = s.list.map(m => m.id);
+  titleMeta();
+}
+if (params.has('missions')) openMissions();
+if (params.has('ff') && params.has('mclick')) {    // test helper: press every Claim and report the coins
+  for (let k = 0, b; k < 10 && (b = $('missions').querySelector('[data-claim]')); k++) b.click();
+  document.body.dataset.test = `coins=${coins} claimed=${mState.claimed.length} bonus=${mState.bonus} saved=${store.get('missions', '')}`;
+}
 if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : 'harbors'; openShop(); }
 // Test helper: ?ff=SECONDS runs the simulation ahead before the first frame.
 if (params.has('ff')) document.body.classList.add('notrans');
 if (params.has('ff')) for (let i = 0, n = (+params.get('ff') || 0) * 60; i < n; i++) update(1 / 60, 1 / 60);
+if (params.has('ff') && params.has('after')) {        // test helper: show a screen after the fast-forward
+  const a = params.get('after');
+  if (a === 'missions' || a === 'title') { goHome(); if (a === 'missions') openMissions(); }
+  if (a === 'toast') missionToast(missionsToday().list[2]);
+}
 requestAnimationFrame(frame);
 })();
 </script>
