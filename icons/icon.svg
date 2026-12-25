@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#25305a"/>
+      <stop offset=".58" stop-color="#b6778d"/>
+      <stop offset="1" stop-color="#f3c7a0"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#55798f"/>
+      <stop offset="1" stop-color="#1b3550"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff4dc" stop-opacity=".95"/>
+      <stop offset=".35" stop-color="#ffd9ad" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ffc993" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="rib" width="11" height="10" patternUnits="userSpaceOnUse">
+      <rect width="3" height="10" fill="#fff" opacity=".17"/>
+      <rect x="5" width="1.6" height="10" fill="#000" opacity=".12"/>
+    </pattern>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="340" r="210" fill="url(#sun)"/>
+  <rect y="352" width="512" height="160" fill="url(#sea)"/>
+  <g fill="#fff" opacity=".12">
+    <rect x="60" y="398" width="120" height="3"/><rect x="300" y="420" width="150" height="3"/><rect x="120" y="452" width="90" height="3"/>
+  </g>
+  <!-- crane ropes and spreader -->
+  <path d="M236 40 L160 176 M276 40 L352 176" stroke="#1d2433" stroke-width="3" opacity=".75"/>
+  <rect x="216" y="28" width="80" height="16" rx="3" fill="#2a3346"/>
+  <!-- containers -->
+  <g>
+    <rect x="152" y="282" width="196" height="54" fill="#c66a4b"/>
+    <rect x="152" y="282" width="196" height="54" fill="url(#rib)"/>
+    <rect x="152" y="282" width="196" height="54" fill="url(#shine)"/>
+    <rect x="152" y="282" width="196" height="6" fill="#8e4b35"/><rect x="152" y="330" width="196" height="6" fill="#8e4b35"/>
+
+    <rect x="176" y="228" width="196" height="54" fill="#2f7d78"/>
+    <rect x="176" y="228" width="196" height="54" fill="url(#rib)"/>
+    <rect x="176" y="228" width="196" height="54" fill="url(#shine)"/>
+    <rect x="176" y="228" width="196" height="6" fill="#215956"/><rect x="176" y="276" width="196" height="6" fill="#215956"/>
+
+    <rect x="148" y="174" width="196" height="54" fill="#e4d5b7"/>
+    <rect x="148" y="174" width="196" height="54" fill="url(#rib)"/>
+    <rect x="148" y="174" width="196" height="54" fill="url(#shine)"/>
+    <rect x="148" y="174" width="196" height="6" fill="#a49a84"/><rect x="148" y="222" width="196" height="6" fill="#a49a84"/>
+    <rect x="156" y="166" width="180" height="9" fill="#e0a33a"/>
+  </g>
+  <!-- hull -->
+  <path d="M92 336 H424 Q420 352 404 380 H112 Q98 360 92 336 Z" fill="#1d2739"/>
+  <rect x="98" y="364" width="316" height="16" fill="#a5463a" opacity=".9"/>
+  <rect x="98" y="360" width="316" height="3" fill="#e9ebe6" opacity=".85"/>
+  <rect y="378" width="512" height="134" fill="url(#sea)" opacity=".55"/>
+</svg>
