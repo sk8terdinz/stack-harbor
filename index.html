@@ -117,6 +117,35 @@
   .meta b { font-weight: 600; font-variant-numeric: tabular-nums; }
   .meta .sep { width: 3px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, .5); }
   .hint { margin-top: 10px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; opacity: .55; }
+  @media (max-height: 720px) { .hint:not(.ios) { display: none; } }
+
+  /* ---------- Daily challenge ---------- */
+  .daily {
+    display: flex; align-items: center; gap: 12px; width: min(340px, 90vw); box-sizing: border-box; margin-bottom: 16px;
+    padding: 9px 14px 9px 9px; border-radius: 20px; cursor: pointer; color: #fff; text-align: left; font-family: var(--font);
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(15, 22, 38, .32);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(5, 12, 28, .25);
+    transition: transform .15s ease, background .2s;
+  }
+  .daily:hover { background: rgba(15, 22, 38, .46); }
+  .daily:active { transform: scale(.98); }
+  .dcal {
+    flex: none; width: 46px; height: 50px; border-radius: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #1a2233; background: linear-gradient(#fffaf0, #efe1c7); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(5, 12, 28, .2);
+  }
+  .dcal b { font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dcal i { margin-top: 3px; font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #b0505c; }
+  .dtext { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .dkick { font-size: 9.5px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+  .dname { margin-top: 3px; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dsub { margin-top: 2px; font-size: 12px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dright { flex: none; text-align: right; }
+  .dchip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px 6px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--gold); background: rgba(255, 226, 168, .14); box-shadow: inset 0 0 0 1px rgba(255, 226, 168, .45); }
+  .dbest { display: block; font-size: 9.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; opacity: .7; }
+  .dbest b { display: block; margin-top: 3px; font-size: 20px; font-weight: 400; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; justify-content: center; gap: 6px; min-height: 22px; }
+  .chips .hide { display: none; }
+  .newbest.bonus { color: var(--gold); background: transparent; box-shadow: inset 0 0 0 1px var(--gold); }
 
   #over { justify-content: center; }
   .card {
@@ -315,6 +344,11 @@
     <p>Tap to drop. Stack ten containers to send the ship.</p>
   </div>
   <div class="cta">
+    <button class="daily" id="dailyBtn" aria-label="Play the daily challenge">
+      <span class="dcal" aria-hidden="true"><b id="dailyDate">25</b><i id="dailyMonth">Dec</i></span>
+      <span class="dtext"><span class="dkick" id="dailyKick">Daily challenge</span><span class="dname" id="dailyName">Calm Seas</span><span class="dsub" id="dailySub">Coral Bay · 6h 10m left</span></span>
+      <span class="dright" id="dailyRight"><span class="dchip">+25</span></span>
+    </button>
     <div class="row">
       <button class="play" id="playBtn">Play</button>
       <button class="round" id="shopBtn" aria-label="Harbor shop" title="Harbor shop">
@@ -338,10 +372,10 @@
   <div class="card">
     <div class="kicker" id="overKicker">Overboard</div>
     <div class="big" id="overScore">0</div>
-    <div class="newbest hide" id="newBest">New best</div>
+    <div class="chips"><span class="newbest hide" id="newBest">New best</span><span class="newbest bonus hide" id="bonusChip">+25 daily bonus</span></div>
     <div class="rankline" id="rankLine"></div>
     <div class="stats">
-      <div><span>Best</span><b id="overBest">0</b></div>
+      <div><span id="overBestLabel">Best</span><b id="overBest">0</b></div>
       <div><span>Streak</span><b id="overStreak">0</b></div>
       <div><span>Ships</span><b id="overShips">0</b></div>
       <div><span>Coins</span><b id="overCoins">0</b></div>
@@ -359,8 +393,9 @@
       Share on WhatsApp
     </a>
     <div class="links">
+      <button class="link" id="overHome">Home</button>
       <button class="link" id="overBoard" hidden>Scoreboard</button>
-      <button class="link" id="overShop">Harbor shop</button>
+      <button class="link" id="overShop">Shop</button>
     </div>
   </div>
 </div>
@@ -368,10 +403,14 @@
 <div class="screen hidden" id="board">
   <div class="sheet" role="dialog" aria-label="Scoreboard">
     <div class="sheet-head">
-      <div><div class="kicker">Scoreboard</div><h2>Top captains</h2></div>
+      <div><div class="kicker" id="boardKicker">Scoreboard</div><h2 id="boardTitle">Top captains</h2></div>
       <button class="icon" id="boardRefresh" aria-label="Refresh" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
       </button>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-board="daily">Today</button>
+      <button class="tab" data-board="all">All time</button>
     </div>
     <div class="bhead"><span>Rank</span><span>Captain</span><span>Score</span></div>
     <div class="blist" id="boardList"></div>
@@ -518,7 +557,43 @@ if (params.has('ff')) {                       // test helpers, never saved
   if (params.get('skin')) sel.skin = params.get('skin');
 }
 const preview = { harbor: null, skin: null };
-const harbor = () => HARBORS.find(h => h.id === (preview.harbor || sel.harbor)) || HARBORS[0];
+
+/* Daily challenge: the same harbor, rule, swing pattern and wind for everyone,
+   new every day at 00:00 UTC. Any number of tries; the best one counts. */
+const MODS = [
+  { id: 'calm',  name: 'Calm Seas',      desc: 'no wind' },
+  { id: 'windy', name: 'Gale Warning',   desc: 'wind from ship 1' },
+  { id: 'fast',  name: 'Quick Hands',    desc: 'faster swing' },
+  { id: 'wide',  name: 'Long Swing',     desc: 'wider swing' },
+  { id: 'drift', name: 'Drifting Crane', desc: 'crane drifts' }
+];
+const DAILY_BONUS = 25;
+const mulberry32 = a => () => {
+  a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const dayKey = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
+function makeDaily(day = dayKey()) {
+  const seed = hashStr('stack-harbor:' + day), n = Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5);
+  const r = mulberry32(seed);
+  return { day, seed, mod: MODS[n % MODS.length].id, harbor: HARBORS[Math.floor(r() * HARBORS.length)].id, windPhase: r() * 6.28 };
+}
+const TEST_DAY = params.has('ff') && /^\d{4}-\d\d-\d\d$/.test(params.get('day') || '') ? params.get('day') : '';   // test helper
+let daily = makeDaily(TEST_DAY || undefined), dailyRun = false, runRng = null;
+if (params.has('ff') && MODS.some(m => m.id === params.get('mod'))) daily.mod = params.get('mod');
+const mod = () => (dailyRun ? daily.mod : '');
+const rnd = () => (runRng ? runRng() : Math.random());
+function dailyLocal(day = daily.day) {          // this device's best and bonus for one day
+  let d = null;
+  try { d = JSON.parse(store.get('daily', 'null')); } catch (e) {}
+  return d && d.day === day ? { day, best: +d.best || 0, bonus: !!d.bonus } : { day, best: 0, bonus: false };
+}
+const saveDailyLocal = d => store.set('daily', JSON.stringify(d));
+
+const harbor = () => HARBORS.find(h => h.id === (preview.harbor || (dailyRun ? daily.harbor : sel.harbor))) || HARBORS[0];
 const skin = () => SKINS.find(s => s.id === (preview.skin || sel.skin)) || SKINS[0];
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const PREFIX = ['HRBU', 'SHLU', 'TIDU', 'MRNU', 'KELU', 'OCNU', 'BAYU'];
@@ -533,7 +608,7 @@ if (params.has('ff') && params.has('coins')) coins = +params.get('coins') || 0;
 const newShip = (x, n) => ({ x, blocks: [], v: 0, name: SHIP_NAMES[n % SHIP_NAMES.length] });
 
 const st = {
-  mode: 'title', t: 0, clock: 0,
+  mode: 'title', t: 0, clock: 0, runT: 0, runDay: '',
   camY: 0, craneY: DECK + 300, drift: 0,
   ship: newShip(0, 0), leaving: null, departT: 0,
   hang: null, drop: null, emptyRope: null,
@@ -689,37 +764,52 @@ let lastWind = '';
 function hud() {
   el.score.textContent = st.score;
   el.coins.textContent = coins;
-  el.shipLabel.textContent = 'Ship ' + (st.ships + 1);
+  el.shipLabel.textContent = (dailyRun ? 'Daily · Ship ' : 'Ship ') + (st.ships + 1);
   const n = st.ship.blocks.length;
   [...el.dots.children].forEach((d, i) => d.classList.toggle('on', i < n));
   el.combo.textContent = st.combo >= 2 ? 'Streak ×' + st.combo : '';
   el.combo.classList.toggle('on', st.combo >= 2);
 }
-function titleMeta() { el.bestT.textContent = best; el.coinsT.textContent = coins; if (typeof updateBadge === 'function') updateBadge(); }
+function titleMeta() {
+  el.bestT.textContent = best; el.coinsT.textContent = coins;
+  if (typeof updateBadge === 'function') updateBadge();
+  if (typeof renderDaily === 'function') renderDaily();
+}
 el.mute.classList.toggle('muted', AU.muted);
 
 /* ================= Game flow ================= */
 function swing() {
-  const n = st.ships;
-  return { A: Math.min(0.55, 0.3 + 0.035 * n), w: Math.min(3.3, 2.1 + 0.14 * n), drift: n >= 2 ? Math.min(46, (n - 1) * 12) : 0 };
+  const n = st.ships, m = mod();
+  let A = Math.min(0.55, 0.3 + 0.035 * n), w = Math.min(3.3, 2.1 + 0.14 * n), drift = n >= 2 ? Math.min(46, (n - 1) * 12) : 0;
+  if (m === 'calm') w *= 0.9;
+  else if (m === 'fast') w *= 1.18;
+  else if (m === 'wide') A = Math.min(0.63, A + 0.08);
+  else if (m === 'drift') drift = Math.max(drift, 30);
+  return { A, w, drift };
+}
+function windNow() {
+  const m = mod(), ph = dailyRun ? daily.windPhase : 0;
+  if (m === 'calm') return 0;
+  if (m === 'windy') return Math.sin(st.runT * 0.21 + 1.3 + ph) * Math.min(120, 40 + st.ships * 24);
+  return st.ships >= 3 ? Math.sin(st.runT * 0.21 + 1.3 + ph) * Math.min(110, (st.ships - 2) * 30) : 0;
 }
 function pivot() {
-  return { x: Math.sin(st.t * 0.45) * st.drift, y: st.craneY, vx: Math.cos(st.t * 0.45) * 0.45 * st.drift };
+  return { x: Math.sin(st.runT * 0.45) * st.drift, y: st.craneY, vx: Math.cos(st.runT * 0.45) * 0.45 * st.drift };
 }
 const stackTop = (sh = st.ship) => DECK + sh.blocks.length * CH;
 
 function newCargo() {
   const V = skin().variants;
   let i;
-  do { i = Math.floor(Math.random() * V.length); } while (i === st.lastColor);
+  do { i = Math.floor(rnd() * V.length); } while (i === st.lastColor && V.length > 1);
   st.lastColor = i;
-  return { c: V[i], code: PREFIX[Math.random() * PREFIX.length | 0] + ' ' + (1000 + Math.random() * 9000 | 0) };
+  return { c: V[i], code: PREFIX[rnd() * PREFIX.length | 0] + ' ' + (1000 + rnd() * 9000 | 0) };
 }
 function spawnHang(instant) {
   const cg = newCargo(), p = swing();
   st.hang = { c: cg.c, code: cg.code, spawn: instant ? 1 : 0, L0: st.emptyRope ? st.emptyRope.L : 26, A: p.A, w: p.w };
   st.emptyRope = null;
-  st.swingT = Math.random() < 0.5 ? 0 : Math.PI / p.w;
+  st.swingT = rnd() < 0.5 ? 0 : Math.PI / p.w;
 }
 function hangState() {
   const h = st.hang, th = h.A * Math.sin(h.w * st.swingT), thd = h.A * h.w * Math.cos(h.w * st.swingT);
@@ -727,21 +817,37 @@ function hangState() {
   return { th, thd, Lr };
 }
 
-function startGame() {
+function startGame(isDaily) {
   audioInit();
+  dailyRun = isDaily === true;
+  if (dailyRun && !TEST_DAY && daily.day !== dayKey()) daily = makeDaily();   // a new day began while the game was open
+  runRng = dailyRun ? mulberry32(daily.seed) : null;
+  st.runDay = dailyRun ? daily.day : '';
   el.title.classList.add('hidden');
   el.over.classList.add('hidden');
   el.hud.classList.add('on');
   st.score = 0; st.combo = 0; st.ships = 0; st.runCoins = 0; st.perfectsShip = 0; st.bestStreak = 0; st.blocksRun = 0;
-  st.debris = []; st.drop = null; st.wobble = st.wobbleV = 0;
+  st.debris = []; st.drop = null; st.wobble = st.wobbleV = 0; st.runT = 0; st.lastColor = -1;
   st.todBase = st.tod;
+  applyHarbor();                // the daily challenge has its own harbor
   if (st.ship.blocks.length || st.ship.x !== 0) {
     startDepart(false);         // clear the old ship away, a fresh one sails in
   } else {
     st.mode = 'play';
-    if (!st.hang) spawnHang();
+    if (dailyRun || !st.hang) spawnHang(!!st.hang);   // the daily run starts from the shared seed
   }
   hud();
+}
+function goHome() {
+  dailyRun = false; runRng = null;
+  st.mode = 'title';
+  st.todBase = st.tod;
+  applyHarbor();
+  el.over.classList.add('hidden');
+  el.hud.classList.remove('on');
+  if (!st.hang) spawnHang(true);
+  titleMeta();
+  el.title.classList.remove('hidden');
 }
 
 function release() {
@@ -848,14 +954,34 @@ function showOver() {
   st.mode = 'over';
   const isBest = st.score > best;
   if (isBest) { best = st.score; store.set('best', best); }
-  $('overKicker').textContent = { miss: 'Overboard', tip: 'Off the edge', collapse: 'The stack gave way' }[st.overKind] || 'Overboard';
+  let dayBest = false, bonus = 0;
+  if (dailyRun) {
+    const d = dailyLocal(st.runDay);
+    dayBest = st.score > d.best;
+    if (dayBest) d.best = st.score;
+    if (!d.bonus && st.score > 0) {            // the first finished daily run of the day pays a bonus
+      d.bonus = true; bonus = DAILY_BONUS;
+      coins += bonus; st.runCoins += bonus; store.set('coins', coins);
+      setTimeout(() => SFX.coin(), 500);
+    }
+    saveDailyLocal(d);
+    $('overBestLabel').textContent = 'Today';
+    $('overBest').textContent = d.best;
+  } else {
+    $('overBestLabel').textContent = 'Best';
+    $('overBest').textContent = best;
+  }
+  const why = { miss: 'Overboard', tip: 'Off the edge', collapse: 'The stack gave way' }[st.overKind] || 'Overboard';
+  $('overKicker').textContent = dailyRun ? 'Daily · ' + why : why;
   $('overScore').textContent = st.score;
-  $('newBest').classList.toggle('hide', !isBest || st.score === 0);
-  $('overBest').textContent = best;
+  $('newBest').textContent = isBest ? 'New best' : 'Best today';
+  $('newBest').classList.toggle('hide', !(isBest || dayBest) || st.score === 0);
+  $('bonusChip').textContent = '+' + bonus + ' daily bonus';
+  $('bonusChip').classList.toggle('hide', !bonus);
   $('overShips').textContent = st.ships;
   $('overStreak').textContent = '×' + st.bestStreak;
   $('overCoins').textContent = '+' + st.runCoins;
-  boardAfterRun({ score: st.score, streak: st.bestStreak, ships: st.ships, blocks: st.blocksRun });
+  boardAfterRun({ score: st.score, streak: st.bestStreak, ships: st.ships, blocks: st.blocksRun, daily: dailyRun, day: st.runDay });
   el.hud.classList.remove('on');
   el.over.classList.remove('hidden');
   st.overReady = st.clock + 0.6;
@@ -910,7 +1036,8 @@ function update(dt, rdt) {
 
   const p = swing();
   st.drift += (p.drift - st.drift) * (1 - Math.exp(-dt));
-  st.wind = st.ships >= 3 ? Math.sin(st.t * 0.21 + 1.3) * Math.min(110, (st.ships - 2) * 30) : 0;
+  if (st.mode === 'play' || st.mode === 'depart') st.runT += dt;
+  st.wind = st.mode === 'title' ? 0 : windNow();
 
   if (st.spawnDelay > 0) {
     st.spawnDelay -= dt;
@@ -1027,7 +1154,7 @@ function update(dt, rdt) {
 }
 
 function autoplay() {
-  if (st.mode === 'title' && st.clock > 1.2) { startGame(); return; }
+  if (st.mode === 'title' && st.clock > 1.2) { startGame(params.has('daily')); return; }
   if (st.mode !== 'play' || !st.hang || st.drop || st.hang.spawn < 1) return;
   const { th, thd, Lr } = hangState(), Lc = Lr + CH / 2, pv = pivot();
   const x0 = pv.x + Lc * Math.sin(th), y0 = pv.y - Lc * Math.cos(th);
@@ -1877,12 +2004,34 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (e.repeat) return;
     if (st.mode === 'title') startGame();
-    else if (st.mode === 'over') { if (st.clock > st.overReady) startGame(); }
+    else if (st.mode === 'over') { if (st.clock > st.overReady) startGame(dailyRun); }
     else act();
-  } else if (e.code === 'KeyM') toggleMute();
+  } else if (e.code === 'KeyD' && st.mode === 'title') startGame(true);
+  else if (e.code === 'Escape' && st.mode === 'over') goHome();
+  else if (e.code === 'KeyM') toggleMute();
 });
-$('playBtn').addEventListener('click', startGame);
-$('againBtn').addEventListener('click', startGame);
+$('playBtn').addEventListener('click', () => startGame(false));
+$('dailyBtn').addEventListener('click', () => startGame(true));
+$('againBtn').addEventListener('click', () => startGame(dailyRun));
+$('overHome').addEventListener('click', goHome);
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function renderDaily() {
+  if (!TEST_DAY && daily.day !== dayKey() && !dailyRun) daily = makeDaily();
+  const m = MODS.find(x => x.id === daily.mod), h = HARBORS.find(x => x.id === daily.harbor);
+  const start = Date.parse(daily.day + 'T00:00:00Z'), dt = new Date(start);
+  $('dailyDate').textContent = dt.getUTCDate();
+  $('dailyMonth').textContent = MONTHS[dt.getUTCMonth()];
+  const left = Math.max(0, start + 864e5 - Date.now()), hh = Math.floor(left / 36e5), mm = Math.floor(left % 36e5 / 6e4);
+  $('dailyKick').textContent = 'Daily · ' + (hh ? hh + 'h ' + mm + 'm' : Math.max(1, mm) + 'm') + ' left';
+  $('dailyName').textContent = m.name;
+  $('dailySub').textContent = h.name + ' · ' + m.desc;
+  const d = dailyLocal();
+  $('dailyRight').innerHTML = d.bonus ? `<span class="dbest">Today<b>${d.best}</b></span>`
+    : `<span class="dchip"><span class="coin"></span>+${DAILY_BONUS}</span>`;
+  $('dailyBtn').setAttribute('aria-label', `Play the daily challenge: ${m.name}, ${h.name}, ${m.desc}`);
+}
+setInterval(() => { if (st.mode === 'title') renderDaily(); }, 30000);
 el.mute.addEventListener('click', toggleMute);
 function toggleMute() {
   AU.muted = !AU.muted;
@@ -1943,7 +2092,7 @@ const shopList = () => shopTab === 'harbors' ? { list: HARBORS, kind: 'harbors',
 
 function renderShop() {
   $('shopCoins').textContent = coins;
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === shopTab));
+  document.querySelectorAll('#shop .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === shopTab));
   const { list, kind, key } = shopList();
   $('shopItems').innerHTML = list.map(it => {
     const own = owned[kind].includes(it.id), using = sel[key] === it.id, prev = preview[key] === it.id;
@@ -2025,7 +2174,7 @@ $('shopItems').addEventListener('click', e => {
   if (btn && btn.classList.contains('using')) return;
   shopPick(card.dataset.id, !!btn, btn);
 });
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { shopTab = t.dataset.tab; renderShop(); }));
+document.querySelectorAll('#shop .tab').forEach(t => t.addEventListener('click', () => { shopTab = t.dataset.tab; renderShop(); }));
 $('shopBtn').addEventListener('click', openShop);
 $('overShop').addEventListener('click', openShop);
 $('shopDone').addEventListener('click', closeShop);
@@ -2045,6 +2194,7 @@ addEventListener('beforeinstallprompt', e => {
 addEventListener('appinstalled', () => { installEvent = null; $('installBtn').hidden = true; });
 if (isIOS && !standalone && location.protocol === 'https:') {
   $('hint').textContent = 'To install: Share, then Add to Home Screen';
+  $('hint').classList.add('ios');
 }
 $('installBtn').addEventListener('click', async () => {
   if (!installEvent) return;
@@ -2093,6 +2243,12 @@ function savePending(run) {
 function clearPending() { try { localStorage.removeItem(KEY + 'pending'); } catch (e) {} }
 function setRankLine(text, muted) { const r = $('rankLine'); r.textContent = text; r.classList.toggle('muted', !!muted); }
 
+// A daily run goes to the daily board and the all-time board in one call.
+function postRun(run, name) {
+  const body = { p_device: deviceId, p_name: name, p_score: run.score, p_streak: run.streak, p_ships: run.ships, p_blocks: run.blocks };
+  if (run.daily && run.day >= dayKey(Date.now() - 864e5)) return rpc('stack_harbor_submit_daily', { ...body, p_day: run.day });
+  return rpc('stack_harbor_submit', body);
+}
 function askName(message) {
   const label = $('nameLabel');
   label.textContent = message || 'Put your score on the board';
@@ -2102,16 +2258,21 @@ function askName(message) {
 async function submitRun(run, name = playerName) {
   setRankLine('Saving to the scoreboard…', true);
   try {
-    const rows = await rpc('stack_harbor_submit', {
-      p_device: deviceId, p_name: name, p_score: run.score, p_streak: run.streak, p_ships: run.ships, p_blocks: run.blocks
-    });
+    const rows = await postRun(run, name);
     if (name !== playerName) { playerName = name; store.set('name', name); }
     clearPending();
     const row = rows && rows[0];
-    if (row && row.best <= run.score) { lastRank = row.rank; updateShare(run); }
-    if (row) setRankLine(row.best > run.score ? `Rank #${row.rank} · your best is ${row.best}` : `Rank #${row.rank} on the scoreboard`);
-    else setRankLine('');
+    if (!row) setRankLine('');
+    else if (run.daily && row.daily_rank != null) {
+      if (row.daily_best <= run.score) { lastRank = row.daily_rank; updateShare(run); }
+      setRankLine(row.daily_best > run.score ? `Today #${row.daily_rank} · your best today is ${row.daily_best}`
+        : `Today #${row.daily_rank} · All-time #${row.rank}`);
+    } else {
+      if (row.best <= run.score) { lastRank = row.rank; updateShare(run); }
+      setRankLine(row.best > run.score ? `Rank #${row.rank} · your best is ${row.best}` : `Rank #${row.rank} on the scoreboard`);
+    }
   } catch (e) {
+    if (/expired/i.test(e.message)) { setRankLine('That daily challenge has closed. Try today’s.', true); return; }
     if (/name taken/i.test(e.message)) {
       setRankLine('');
       if (name === playerName) { playerName = ''; store.set('name', ''); }   // someone else owns the saved name
@@ -2133,8 +2294,9 @@ function updateShare(run) {
   if (!run) return;
   $('shareWa').hidden = run.score <= 0;
   const bits = [`Perfect streak ×${run.streak}`, run.ships === 1 ? '1 ship sent' : `${run.ships} ships sent`];
-  if (lastRank) bits.push(`Rank #${lastRank}`);
-  const text = `I scored ${run.score} in Stack Harbor 🚢\n${bits.join(' · ')}\nCan you beat me? ${GAME_URL}`;
+  if (lastRank) bits.push(run.daily ? `Today #${lastRank}` : `Rank #${lastRank}`);
+  const head = run.daily ? `I scored ${run.score} in today’s Stack Harbor challenge 🚢` : `I scored ${run.score} in Stack Harbor 🚢`;
+  const text = `${head}\n${bits.join(' · ')}\nCan you beat me? ${GAME_URL}`;
   $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
 }
 $('shareWa').addEventListener('click', () => buzz(12));
@@ -2158,13 +2320,25 @@ $('nameForm').addEventListener('submit', e => {
   if (lastRun) submitRun(lastRun, n);      // the name is kept only once the server accepts it
 });
 
+let boardKind = 'daily', boardToken = 0;
 async function loadBoard() {
-  const list = $('boardList');
+  const list = $('boardList'), isDaily = boardKind === 'daily', token = ++boardToken;
+  document.querySelectorAll('#board .tab').forEach(t => t.classList.toggle('on', t.dataset.board === boardKind));
+  if (isDaily && !TEST_DAY && !dailyRun && daily.day !== dayKey()) daily = makeDaily();
+  const m = MODS.find(x => x.id === daily.mod);
+  $('boardKicker').textContent = isDaily ? 'Daily · ' + m.name : 'Scoreboard';
+  $('boardTitle').textContent = isDaily ? 'Today’s captains' : 'Top captains';
   list.innerHTML = '<div class="bmsg">Loading the scoreboard…</div>';
   renderBoardFoot();
   try {
-    const rows = await rpc('stack_harbor_top', { p_device: deviceId, p_limit: 50 }) || [];
-    if (!rows.length) { list.innerHTML = '<div class="bmsg">No scores yet.<br>Be the first captain on the board.</div>'; return; }
+    const rows = (isDaily ? await rpc('stack_harbor_daily_top', { p_device: deviceId, p_day: daily.day, p_limit: 50 })
+      : await rpc('stack_harbor_top', { p_device: deviceId, p_limit: 50 })) || [];
+    if (token !== boardToken) return;             // another tab was picked meanwhile
+    if (!rows.length) {
+      list.innerHTML = isDaily ? '<div class="bmsg">No scores today yet.<br>Play the daily challenge to lead the board.</div>'
+        : '<div class="bmsg">No scores yet.<br>Be the first captain on the board.</div>';
+      return;
+    }
     let prevRank = 0;
     list.innerHTML = rows.map(r => {
       const apart = r.rank > prevRank + 1 && prevRank > 0 ? ' apart' : '';
@@ -2178,9 +2352,15 @@ async function loadBoard() {
     const you = list.querySelector('.brow.you');
     if (you) you.scrollIntoView({ block: 'nearest' });
   } catch (e) {
+    if (token !== boardToken) return;
     list.innerHTML = '<div class="bmsg">Could not load the scoreboard.<br>Check your connection and try again.</div>';
   }
 }
+document.querySelectorAll('#board .tab').forEach(t => t.addEventListener('click', () => {
+  if (boardKind === t.dataset.board) return;
+  boardKind = t.dataset.board;
+  loadBoard();
+}));
 function renderBoardFoot() {
   const f = $('boardFoot');
   f.innerHTML = playerName ? `Playing as <b>${esc(playerName)}</b><button type="button" id="renameBtn">Change</button>` : 'Finish a run to put your name on the board.';
@@ -2204,8 +2384,9 @@ $('renameForm').addEventListener('submit', async e => {
       : 'Could not save. Check your connection.';
   } finally { btn.disabled = false; }
 });
-function openBoard() {
+function openBoard(kind) {
   audioInit();
+  if (kind === 'daily' || kind === 'all') boardKind = kind;
   st.boardOpen = true;
   el.title.classList.add('hidden');
   el.over.classList.add('hidden');
@@ -2223,9 +2404,13 @@ if (params.has('ff') && params.has('mockboard')) {      // test helper: sample d
   boardOn = true;
   const names = ['Mira', 'Captain Heron', 'Tomas', 'Ayu', 'Kenji', 'Lena', 'Dien', 'Rafi', 'Sora', 'Bea'];
   const rows = names.map((n, i) => ({ rank: i + 1, name: n, score: 640 - i * 47, best_streak: 30 - i * 2, ships: 6 - (i >> 1), is_you: i === 6 }));
+  const today = ['Ayu', 'Dien', 'Sora', 'Kenji', 'Bea'].map((n, i) => ({ rank: i + 1, name: n, score: 212 - i * 31, best_streak: 14 - i * 2, ships: 3 - (i >> 1), is_you: i === 1 }));
   rpc = async (fn, body) => {
     if (params.get('mockboard') === 'taken' && body && body.p_name === 'Mira') throw new Error('name taken');
-    return fn === 'stack_harbor_top' ? rows : [{ rank: 7, best: 358 }];
+    if (fn === 'stack_harbor_top') return rows;
+    if (fn === 'stack_harbor_daily_top') return params.get('mockboard') === 'empty' ? [] : today;
+    if (fn === 'stack_harbor_submit_daily') return [{ daily_rank: 2, daily_best: Math.max(body.p_score, 1), rank: 7, best: 358 }];
+    return [{ rank: 7, best: 358 }];
   };
   if (!playerName && params.get('mockboard') === 'named') playerName = 'Dien';
   if (params.get('mockboard') === 'taken') playerName = 'Mira';
@@ -2233,16 +2418,16 @@ if (params.has('ff') && params.has('mockboard')) {      // test helper: sample d
 if (boardOn) {
   $('boardBtn').hidden = false;
   $('overBoard').hidden = false;
-  $('boardBtn').addEventListener('click', openBoard);
-  $('overBoard').addEventListener('click', openBoard);
+  $('boardBtn').addEventListener('click', () => openBoard());
+  $('overBoard').addEventListener('click', () => openBoard(dailyRun ? 'daily' : 'all'));
   $('boardDone').addEventListener('click', closeBoard);
-  $('boardRefresh').addEventListener('click', loadBoard);
+  $('boardRefresh').addEventListener('click', () => loadBoard());
   // a score saved while offline goes up on the next visit
   let pending = null;
   try { pending = JSON.parse(store.get('pending', 'null')); } catch (e) {}
   if (pending && playerName && pending.score > 0) {
-    rpc('stack_harbor_submit', { p_device: deviceId, p_name: playerName, p_score: pending.score, p_streak: pending.streak, p_ships: pending.ships, p_blocks: pending.blocks })
-      .then(clearPending).catch(() => {});
+    postRun(pending, playerName).then(clearPending)
+      .catch(e => { if (/expired|not possible|name taken/i.test(e.message)) clearPending(); });
   }
 }
 
@@ -2251,7 +2436,7 @@ if (XMAS) $('titleKicker').textContent = 'Merry Christmas · Double coins';
 titleMeta();
 spawnHang(true);
 hud();
-if (params.has('board') && boardOn) openBoard();
+if (params.has('board') && boardOn) openBoard(params.get('board'));
 if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : 'harbors'; openShop(); }
 // Test helper: ?ff=SECONDS runs the simulation ahead before the first frame.
 if (params.has('ff')) document.body.classList.add('notrans');
