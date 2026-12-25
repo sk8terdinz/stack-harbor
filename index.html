@@ -212,6 +212,40 @@
   .offer .play:disabled { opacity: .55; }
   .otimer { height: 4px; margin: 18px 10px 4px; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; }
   .otimer b { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #e9c47a, #fff0c8); transform-origin: left; }
+  .pick.free { background: linear-gradient(#ecfff8, #a9ecd6); }
+
+  /* ---------- Daily login calendar ---------- */
+  #login { justify-content: center; }
+  .card.login { width: min(392px, 92vw); position: relative; padding: 26px 18px 18px; }
+  .login .lpill { position: absolute; top: 16px; right: 16px; }
+  .login h2 { margin: 8px 0 4px; font-size: 32px; font-weight: 300; letter-spacing: .01em; }
+  .lsub { margin: 0 0 16px; font-size: 13px; line-height: 1.4; opacity: .74; }
+  .lgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .lday {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 9px;
+    border-radius: 15px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); transition: opacity .3s;
+  }
+  .lday.lbig { grid-column: span 2; background: linear-gradient(rgba(244, 194, 31, .14), rgba(255, 255, 255, .05)); }
+  .lday small { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; opacity: .62; }
+  .lday .lic { width: 34px; height: 34px; display: grid; place-items: center; }
+  .lday .lic svg { width: 100%; height: 100%; }
+  .lday.lbig .lic { width: 48px; height: 40px; }
+  .lday b { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .lday b .coin { width: 11px; height: 11px; }
+  .lday.ldone { opacity: .55; }
+  .lday { min-width: 0; }
+  .lcheck { position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #1a2233; background: linear-gradient(#fff3d2, #e9c47a); }
+  .lcheck svg { width: 10px; height: 10px; }
+  .lday.ltoday { border-color: rgba(255, 226, 168, .9); background: rgba(255, 226, 168, .13); animation: glow 1.8s ease-in-out infinite; }
+  .lday.ltoday small { opacity: 1; color: var(--gold); }
+  .lday.lgot { opacity: 1; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+  .lday.lopen .lic { animation: chest 1s ease; }
+  @keyframes chest { 0%, 100% { transform: none; } 12% { transform: rotate(-9deg); } 26% { transform: rotate(9deg); } 40% { transform: rotate(-7deg); } 54% { transform: rotate(5deg); } 72% { transform: scale(1.3); } }
+  .lresult { margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--gold); animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+  .lresult:empty { display: none; }
+  .login .play { margin-top: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+  .login .play.claim { background: linear-gradient(#fff3d2, #e9c47a); }
+  .lnote { margin-top: 10px; font-size: 11.5px; line-height: 1.4; opacity: .58; }
   .mlist { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; overflow-y: auto; padding: 2px; margin-left: -2px; margin-right: -2px; }
   .mitem {
     display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 12px;
@@ -470,6 +504,10 @@
     </button>
     <div class="row">
       <button class="play" id="playBtn">Play</button>
+      <button class="round" id="loginBtn" aria-label="Daily reward" title="Daily reward">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20"/><path d="M12 7.5C10.5 4 7 4 7 6s3 1.5 5 1.5zM12 7.5C13.5 4 17 4 17 6s-3 1.5-5 1.5z"/></svg>
+        <span class="badge" id="loginBadge"></span>
+      </button>
       <button class="round" id="shopBtn" aria-label="Harbor shop" title="Harbor shop">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2A2 2 0 0 1 15.8 21H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
         <span class="badge" id="shopBadge"></span>
@@ -582,6 +620,19 @@
     <button class="play" id="offerYes"><span class="coin"></span><span id="offerCost">75</span> · Continue</button>
     <div class="otimer"><b id="offerBar"></b></div>
     <button class="link" id="offerNo">No thanks</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="login">
+  <div class="card login" role="dialog" aria-label="Daily reward">
+    <div class="pill lpill"><span class="coin"></span><span id="loginCoins">0</span></div>
+    <div class="kicker">Daily reward</div>
+    <h2 id="loginTitle">Day 1</h2>
+    <p class="lsub" id="loginSub">Come back every day. Rewards grow.</p>
+    <div class="lgrid" id="loginGrid"></div>
+    <div class="lresult" id="loginResult"></div>
+    <button class="play claim" id="loginClaim">Claim</button>
+    <div class="lnote" id="loginNote"></div>
   </div>
 </div>
 
@@ -1068,6 +1119,7 @@ function titleMeta() {
   if (typeof updateBadge === 'function') updateBadge();
   if (typeof renderDaily === 'function') renderDaily();
   if (typeof renderMbar === 'function') renderMbar();
+  if (typeof loginBadge === 'function') loginBadge();
 }
 el.mute.classList.toggle('muted', AU.muted);
 
@@ -1196,10 +1248,16 @@ const BOOSTERS = [
   { id: 'slow',   name: 'Slow swing', desc: 'The crane swings 20% slower for the whole first ship.', price: 50, bg: 'rgba(110,220,200,.18)',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fe3d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>' }
 ];
+// Free boosters from the daily reward calendar, used up one per run.
+let freeBoost = {};
+try { freeBoost = JSON.parse(store.get('freeBoost', '{}')) || {}; } catch (e) { freeBoost = {}; }
+const saveFree = () => store.set('freeBoost', JSON.stringify(freeBoost));
+if (params.has('ff') && params.has('freeboost')) params.get('freeboost').split(',').forEach(id => { freeBoost[id] = (freeBoost[id] || 0) + 1; });   // test helper
+const isFree = id => (freeBoost[id] || 0) > 0;
 const prep = { open: false, picked: new Set() };
-const prepCost = () => BOOSTERS.filter(b => prep.picked.has(b.id)).reduce((a, b) => a + b.price, 0);
-function playNormal() {                        // Play / Play again: offer boosters when the player can afford one
-  if (coins < Math.min(...BOOSTERS.map(b => b.price))) { startGame(false); return; }
+const prepCost = () => BOOSTERS.filter(b => prep.picked.has(b.id) && !isFree(b.id)).reduce((a, b) => a + b.price, 0);
+function playNormal() {                        // Play / Play again: offer boosters when the player can afford or owns one
+  if (coins < Math.min(...BOOSTERS.map(b => b.price)) && !BOOSTERS.some(b => isFree(b.id))) { startGame(false); return; }
   openPrep();
 }
 function openPrep() {
@@ -1219,8 +1277,9 @@ function renderPrep() {
   const cost = prepCost();
   $('prepCoins').textContent = coins;
   $('prepList').innerHTML = BOOSTERS.map(b => {
-    const on = prep.picked.has(b.id), poor = !on && coins - cost < b.price;
+    const on = prep.picked.has(b.id), free = isFree(b.id), poor = !on && !free && coins - cost < b.price;
     const btn = on ? `<button class="pick on" data-boost="${b.id}">${CHECK_SVG}Added</button>`
+      : free ? `<button class="pick free" data-boost="${b.id}">Free${freeBoost[b.id] > 1 ? ' ×' + freeBoost[b.id] : ''}</button>`
       : `<button class="pick${poor ? ' poor' : ''}" data-boost="${b.id}"><span class="coin"></span>${b.price}</button>`;
     return `<div class="mitem${on ? ' chosen' : ''}"><div class="bicon" style="background:${b.bg}">${b.icon}</div>
       <div class="mtext"><div class="mtitle">${b.name}</div><div class="mdesc">${b.desc}</div></div>${btn}</div>`;
@@ -1232,7 +1291,7 @@ $('prepList').addEventListener('click', e => {
   if (!btn) return;
   const b = BOOSTERS.find(x => x.id === btn.dataset.boost);
   if (prep.picked.has(b.id)) prep.picked.delete(b.id);
-  else if (coins - prepCost() >= b.price) { prep.picked.add(b.id); SFX.coin(); }
+  else if (isFree(b.id) || coins - prepCost() >= b.price) { prep.picked.add(b.id); SFX.coin(); }
   else { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); buzz(30); return; }
   renderPrep();
 });
@@ -1240,7 +1299,8 @@ function prepStart() {
   const cost = prepCost();
   if (cost > coins) return;
   const boosts = {};
-  prep.picked.forEach(id => { boosts[id] = true; });
+  prep.picked.forEach(id => { boosts[id] = true; if (isFree(id)) freeBoost[id]--; });
+  saveFree();
   coins -= cost; store.set('coins', coins);
   prep.open = false;
   $('prep').classList.add('hidden');
@@ -1250,8 +1310,8 @@ $('prepStart').addEventListener('click', prepStart);
 $('prepBack').addEventListener('click', closePrep);
 
 // Coins fly from the gold container to the coin counter, ticking as they arrive.
-function coinFly(x, y, n) {
-  const pill = el.coinPill.getBoundingClientRect(), tx = pill.left + 14, ty = pill.top + pill.height / 2;
+function coinFly(x, y, n, target = el.coinPill, done = () => hud()) {
+  const pill = target.getBoundingClientRect(), tx = pill.left + 14, ty = pill.top + pill.height / 2;
   for (let i = 0; i < n; i++) {
     const c = document.createElement('span');
     c.className = 'coin flycoin';
@@ -1263,7 +1323,7 @@ function coinFly(x, y, n) {
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.25)`, opacity: 1, offset: 0.3 },
       { transform: `translate(calc(-50% + ${tx - x}px), calc(-50% + ${ty - y}px)) scale(.8)`, opacity: 1 }
     ], { duration: d, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
-    anim.onfinish = () => { c.remove(); SFX.coinTick(i); if (i === n - 1) { bump(el.coinPill); hud(); } };
+    anim.onfinish = () => { c.remove(); SFX.coinTick(i); if (i === n - 1) { bump(target); done(); } };
   }
 }
 function saveRun() {                           // the lifebuoy forgives one miss
@@ -1323,6 +1383,7 @@ function goHome() {
   if (!st.hang) spawnHang(true);
   titleMeta();
   el.title.classList.remove('hidden');
+  setTimeout(maybeGreet, 500);                   // a new day may have started during play
 }
 
 function release() {
@@ -2634,6 +2695,11 @@ addEventListener('keydown', e => {
   if (st.shopOpen) { if (e.code === 'Escape') closeShop(); return; }
   if (st.boardOpen) { if (e.code === 'Escape') closeBoard(); return; }
   if (st.missionsOpen) { if (e.code === 'Escape') closeMissions(); return; }
+  if (loginOpen) {
+    if (e.code === 'Escape') closeLogin();
+    else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); claimLogin(); }
+    return;
+  }
   if (prep.open) {
     if (e.code === 'Escape') closePrep();
     else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); prepStart(); }
@@ -2838,6 +2904,109 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { AU.ctx.suspend(); if (silentEl) silentEl.pause(); }
   else { AU.ctx.resume().catch(() => {}); AU.unlocked = false; }   // the next tap re-unlocks if iOS refuses
 });
+
+/* ================= Daily reward calendar ================= */
+// Seven days in a row; a missed day starts the week again. Uses the player's own midnight.
+const LOGIN = [{ coins: 20 }, { coins: 30 }, { coins: 40 }, { boost: 'magnet' }, { coins: 60 }, { coins: 80 }, { chest: true }];
+const COINS_SVG = '<svg viewBox="0 0 40 40" stroke="#9c6a18" stroke-width="1.2">' + [29, 22, 15].map(y =>
+  `<path d="M8 ${y}v5a12 4.5 0 0 0 24 0v-5" fill="#d9962a"/><ellipse cx="20" cy="${y}" rx="12" ry="4.5" fill="#ffd76a"/>`).join('') + '</svg>';
+const CHEST_SVG = '<svg viewBox="0 0 48 40"><path d="M6 19v-4a9 9 0 0 1 9-9h18a9 9 0 0 1 9 9v4z" fill="#b8692f"/><rect x="6" y="19" width="36" height="17" rx="3" fill="#8a4c22"/>' +
+  '<rect x="6" y="17" width="36" height="3.4" fill="#f4c21f"/><rect x="12" y="6.5" width="3.4" height="29.5" fill="#f4c21f"/><rect x="32.6" y="6.5" width="3.4" height="29.5" fill="#f4c21f"/>' +
+  '<rect x="20.5" y="14.5" width="7" height="9" rx="1.8" fill="#ffe7a0" stroke="#9c6a18" stroke-width="1"/><circle cx="24" cy="18.5" r="1.3" fill="#7a4a12"/></svg>';
+function localKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function daysAgo(n) { const d = new Date(); return localKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n)); }
+if (params.has('ff') && params.has('lprev')) {        // test helper: ?lprev=3 claimed day 3 yesterday, =miss, =now3 (claimed day 3 today), =new
+  const v = params.get('lprev');
+  store.set('login', v === 'new' ? 'null' : JSON.stringify(v === 'miss' ? { last: daysAgo(3), step: 2 }
+    : v.startsWith('now') ? { last: daysAgo(0), step: +v.slice(3) - 1 } : { last: daysAgo(1), step: +v - 1 }));
+}
+function loginState() {
+  let s = null;
+  try { s = JSON.parse(store.get('login', 'null')); } catch (e) {}
+  if (!s || typeof s.last !== 'string') s = { last: '', step: -1 };
+  const today = daysAgo(0), claimed = s.last === today, inRow = s.last === daysAgo(1);
+  const step = claimed ? s.step : inRow && s.step < 6 ? s.step + 1 : 0;   // after day 7 a new week starts
+  return { claimed, step, today, missed: !!s.last && !claimed && !inRow };
+}
+function untilMidnight() {
+  const n = new Date(), mins = Math.max(1, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 60000));
+  return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+}
+function loginBadge() { $('loginBadge').classList.toggle('on', !loginState().claimed); }
+const boostName = id => BOOSTERS.find(b => b.id === id).name;
+let loginOpen = false;
+function renderLogin(got) {
+  const s = loginState();
+  $('loginTitle').textContent = 'Day ' + (s.step + 1);
+  $('loginSub').textContent = s.claimed ? 'Collected. See you tomorrow, captain.'
+    : s.missed ? 'You missed a day, so the week starts again.'
+    : s.step === 0 ? 'Come back every day. The rewards grow.'
+    : `${s.step} day${s.step > 1 ? 's' : ''} in a row. Keep it going.`;
+  $('loginGrid').innerHTML = LOGIN.map((r, i) => {
+    const done = i < s.step || (s.claimed && i === s.step), today = !s.claimed && i === s.step;
+    const icon = r.chest ? CHEST_SVG : r.boost ? BOOSTERS.find(b => b.id === r.boost).icon : COINS_SVG;
+    const label = r.chest ? 'Chest' : r.boost ? boostName(r.boost) : `<span class="coin"></span>${r.coins}`;
+    return `<div class="lday${r.chest ? ' lbig' : ''}${done ? ' ldone' : ''}${today ? ' ltoday' : ''}${got === i ? ' lgot' : ''}" data-day="${i}">
+      <small>Day ${i + 1}</small><span class="lic">${icon}</span><b>${label}</b>${done ? `<span class="lcheck">${CHECK_SVG}</span>` : ''}</div>`;
+  }).join('');
+  const b = $('loginClaim'), r = LOGIN[s.step];
+  b.className = 'play' + (s.claimed ? '' : ' claim');
+  b.innerHTML = s.claimed ? 'Done' : r.coins ? `Claim · <span class="coin"></span>${r.coins}` : r.chest ? 'Open the chest' : 'Claim booster';
+  $('loginNote').textContent = s.claimed ? `Day ${s.step === 6 ? 1 : s.step + 2} unlocks in ${untilMidnight()}.` : 'Miss a day and the week starts again from day 1.';
+}
+function openLogin() {
+  audioInit();
+  loginOpen = true;
+  el.title.classList.add('hidden');
+  $('loginCoins').textContent = coins;
+  $('loginResult').textContent = '';
+  $('login').classList.remove('hidden');
+  renderLogin();
+}
+function closeLogin() {
+  loginOpen = false;
+  $('login').classList.add('hidden');
+  titleMeta();
+  if (st.mode === 'title') el.title.classList.remove('hidden');
+}
+function claimLogin() {
+  const s = loginState();
+  if (s.claimed) { closeLogin(); return; }
+  const r = LOGIN[s.step];
+  let got = r.coins || 0, boost = r.boost || null;
+  if (r.chest) { got = 100 + 10 * Math.floor(Math.random() * 11); boost = BOOSTERS[Math.floor(Math.random() * BOOSTERS.length)].id; }
+  store.set('login', JSON.stringify({ last: s.today, step: s.step }));
+  if (boost) { freeBoost[boost] = (freeBoost[boost] || 0) + 1; saveFree(); }
+  const before = coins;
+  coins += got; store.set('coins', coins);
+  renderLogin(s.step);
+  const cell = $('loginGrid').querySelector(`[data-day="${s.step}"]`), pill = $('loginCoins');
+  const result = (got ? `+${got} coins` : '') + (got && boost ? ' · ' : '') + (boost ? `${got ? 'free' : 'Free'} ${boostName(boost)}` : '');
+  const reveal = () => {
+    $('loginResult').textContent = result;
+    if (boost) $('loginNote').textContent = 'Free boosters wait for you when you press Play.';
+    if (got) {
+      const rc = cell.getBoundingClientRect();
+      pill.textContent = before;
+      coinFly(rc.left + rc.width / 2, rc.top + rc.height / 2, Math.min(9, Math.round(got / 12)), pill.parentNode, () => { pill.textContent = coins; });
+    } else SFX.coin();
+  };
+  if (r.chest) { cell.classList.add('lopen'); SFX.saved(); buzz([20, 60, 20, 60, 80]); setTimeout(reveal, 900); }
+  else { buzz([12, 30, 12]); reveal(); }
+}
+$('loginBtn').addEventListener('click', openLogin);
+$('loginClaim').addEventListener('click', claimLogin);
+// Greet the player with today's reward when they arrive.
+function maybeGreet() {
+  if (params.has('ff') && !params.has('login')) return;            // tests ask for it with ?login
+  if (st.mode !== 'title' || loginOpen || st.shopOpen || st.boardOpen || st.missionsOpen || prep.open || loginState().claimed) return;
+  openLogin();
+}
+if (params.has('ff') && params.has('login')) maybeGreet(); else setTimeout(maybeGreet, 700);
+if (params.has('ff') && params.has('lclaim')) {       // test helper: claim, then report what was stored
+  claimLogin();
+  setTimeout(() => { document.body.dataset.test = JSON.stringify({ coins, freeBoost, login: store.get('login', ''), claimedNow: loginState().claimed, badge: $('loginBadge').classList.contains('on'), result: $('loginResult').textContent }); }, 1200);
+}
 
 /* ================= Shop ================= */
 const SHIP_SVG = (a, b, c) => `<path d="M42 67 h80 l-7 9 h-67z" fill="#1d2739"/><rect x="45" y="51" width="11" height="16" fill="#e9ebe6"/><rect x="47" y="54" width="7" height="1.6" fill="#26303f"/>` +
@@ -3240,6 +3409,7 @@ if (params.has('missions')) openMissions();
 if (params.has('ff') && params.has('prep')) {          // test helper: ?prep or ?prep=buoy,slow (picked)
   openPrep();
   (params.get('prep') || '').split(',').filter(Boolean).forEach(id => $('prepList').querySelector(`[data-boost="${id}"]`).click());
+  if (params.has('pstart')) prepStart();
 }
 if (params.has('ff') && params.has('mclick')) {    // test helper: press every Claim and report the coins
   for (let k = 0, b; k < 10 && (b = $('missions').querySelector('[data-claim]')); k++) b.click();
@@ -3250,7 +3420,7 @@ if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : '
 if (params.has('ff')) document.body.classList.add('notrans');
 if (params.has('ff')) for (let i = 0, n = (+params.get('ff') || 0) * 60; i < n; i++) update(1 / 60, 1 / 60);
 if (params.has('ff') && params.has('dump')) {         // test helper: game state for --dump-dom
-  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves, voice: VOICE.ok, said: VOICE.count, lastSaid: VOICE.last, continued: st.continued, boostMagnet: st.boostMagnet, boostSlow: st.boostSlow, offer: !$('offer').classList.contains('hidden') });
+  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves, voice: VOICE.ok, said: VOICE.count, lastSaid: VOICE.last, continued: st.continued, boostMagnet: st.boostMagnet, boostSlow: st.boostSlow, offer: !$('offer').classList.contains('hidden'), freeBoost: store.get('freeBoost', '') });
 }
 if (params.has('ff') && params.has('after')) {        // test helper: show a screen after the fast-forward
   const a = params.get('after');

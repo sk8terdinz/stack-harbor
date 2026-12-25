@@ -1,6 +1,6 @@
 ﻿/* Stack Harbor service worker: the game works offline once it has been opened.
    Change VERSION whenever any cached file changes so phones pick up the update. */
-const VERSION = 'stack-harbor-v14';
+const VERSION = 'stack-harbor-v15';
 const FILES = [
   './',
   './index.html',
