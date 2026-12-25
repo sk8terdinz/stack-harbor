@@ -756,6 +756,7 @@ function audioInit() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   if (!AU.ctx) createAudio(AC);
+  if (typeof voiceUnlock === 'function') voiceUnlock();
   const c = AU.ctx;
   if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
   else if (isIOSDevice()) silentLoop();
@@ -878,6 +879,32 @@ const SFX = {
   coinTick(i) { if (!live()) return; osc('sine', 1568 + i * 60, 0, 0.12, 0.035); }
 };
 const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+
+/* Voice callouts ("Perfect!", "Excellent!") with the device's own speech voice. */
+const VOICE = { ok: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window, v: null, unlocked: false, count: 0, last: '' };
+function pickVoice() {
+  if (!VOICE.ok) return;
+  const all = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang) || v.lang === 'en');
+  const like = ['Samantha', 'Ava', 'Allison', 'Google US English', 'Aria', 'Jenny', 'Zira', 'Karen', 'Daniel'];
+  VOICE.v = like.map(n => all.find(v => v.name.includes(n))).find(Boolean)
+    || all.find(v => /en[-_]US/i.test(v.lang)) || all[0] || null;
+}
+if (VOICE.ok) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+function voiceUnlock() {                       // iPhone only speaks after a first utterance inside a tap
+  if (!VOICE.ok || VOICE.unlocked) return;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); VOICE.unlocked = true; } catch (e) {}
+}
+function say(text, pitch = 1.1, rate = 1.08) {
+  VOICE.count++; VOICE.last = text;
+  if (!VOICE.ok || AU.muted || document.hidden) return;
+  try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();   // never queue up behind the last one
+    const u = new SpeechSynthesisUtterance(text);
+    if (VOICE.v) { u.voice = VOICE.v; u.lang = VOICE.v.lang; } else u.lang = 'en-US';
+    u.pitch = pitch; u.rate = rate; u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
 
 /* Fever music: a small synthesised loop (kick, clap, hats, bass, arpeggio), scheduled ahead
    on the audio clock. Four bars of Am - F - C - G at 124 BPM. */
@@ -1214,7 +1241,9 @@ function land(d) {
     sparkle(sh.x + x, top + CH);
     SFX.land(0.8); SFX.perfect(st.combo); buzz([12, 30, 12]);
     if (XMAS && st.combo % 5 === 0) SFX.jingle();
-    addText(st.combo >= 2 ? 'Perfect ×' + st.combo : 'Perfect', sh.x + x, top + CH + 14, { size: 22, color: feverHit ? '#ffb27a' : '#ffe2a8', w: 300 });
+    const word = st.combo > 3 ? 'Excellent' : 'Perfect';     // from the 4th perfect in a row
+    say(word + '!', st.combo > 3 ? 1.2 : 1.1, st.combo > 3 ? 1.0 : 1.1);
+    addText(st.combo >= 2 ? word + ' ×' + st.combo : word, sh.x + x, top + CH + 14, { size: 22, color: feverHit ? '#ffb27a' : '#ffe2a8', w: 300 });
     if (feverHit) { addText('+' + pts, sh.x + x + 86, top + CH + 14, { size: 17, color: '#ffd2a8', w: 600 }); sparkle(sh.x + x, top + CH * 0.6); }
   } else {
     SFX.land(1); buzz(14);
@@ -2612,6 +2641,7 @@ function toggleMute() {
   el.mute.classList.toggle('muted', AU.muted);
   if (AU.master) AU.master.gain.setTargetAtTime(AU.muted ? 0 : 0.9, AU.ctx.currentTime, 0.05);
   if (silentEl) { if (AU.muted) silentEl.pause(); else silentEl.play().catch(() => {}); }
+  if (AU.muted && VOICE.ok) { try { speechSynthesis.cancel(); } catch (e) {} }
 }
 document.addEventListener('visibilitychange', () => {
   if (!AU.ctx) return;
@@ -3026,7 +3056,7 @@ if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : '
 if (params.has('ff')) document.body.classList.add('notrans');
 if (params.has('ff')) for (let i = 0, n = (+params.get('ff') || 0) * 60; i < n; i++) update(1 / 60, 1 / 60);
 if (params.has('ff') && params.has('dump')) {         // test helper: game state for --dump-dom
-  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves });
+  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves, voice: VOICE.ok, said: VOICE.count, lastSaid: VOICE.last });
 }
 if (params.has('ff') && params.has('after')) {        // test helper: show a screen after the fast-forward
   const a = params.get('after');
