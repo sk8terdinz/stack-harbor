@@ -118,6 +118,9 @@
   .meta .sep { width: 3px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, .5); }
   .hint { margin-top: 10px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; opacity: .55; }
   @media (max-height: 720px) { .hint:not(.ios) { display: none; } }
+  .buoyhud { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #ffd0a8; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+  .buoyhud[hidden] { display: none; }
+  .buoyhud svg { width: 16px; height: 16px; }
 
   /* ---------- Daily challenge ---------- */
   .daily {
@@ -384,6 +387,10 @@
     <div class="ship">
       <div class="label" id="shipLabel">Ship 1</div>
       <div class="dots" id="dots"></div>
+      <div class="buoyhud" id="buoyHud" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="#f07a2a" stroke-width="4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4.4 6.6" transform="rotate(-23 12 12)"/></svg>
+        Lifebuoy
+      </div>
     </div>
     <div class="score">
       <div id="score">0</div>
@@ -623,6 +630,16 @@ function makeVariant(base, s, i) {
   };
 }
 SKINS.forEach(s => { s.variants = s.colors.map((c, i) => makeVariant(c, s, i)); });
+/* Special containers keep their own look whatever the skin. */
+const SPECIAL = {
+  gold:   { ...makeVariant('#d6a23a', { trim: '#fff0b8' }, 0), sp: 'gold',   glow: 'rgba(255,214,110,0.95)',
+            hint: 'Gold container · land it for coins' },
+  magnet: { ...makeVariant('#c23e3e', {}, 0),                  sp: 'magnet', glow: 'rgba(255,120,120,0.9)',
+            hint: 'Magnet · snaps into place when close' },
+  buoy:   { ...makeVariant('#eceff3', {}, 0),                  sp: 'buoy',   glow: 'rgba(255,170,90,0.9)',
+            hint: 'Lifebuoy · saves your next miss' }
+};
+const MAGNET = 22;                       // a magnet container counts as perfect within this distance
 
 let owned;
 try { owned = JSON.parse(store.get('owned', '')); } catch (e) { owned = null; }
@@ -691,7 +708,7 @@ if (params.has('ff') && params.has('coins')) coins = +params.get('coins') || 0;
 const newShip = (x, n) => ({ x, blocks: [], v: 0, name: SHIP_NAMES[n % SHIP_NAMES.length] });
 
 const st = {
-  mode: 'title', t: 0, clock: 0, runT: 0, runDay: '',
+  mode: 'title', t: 0, clock: 0, runT: 0, runDay: '', buoy: false, lastSpecial: false,
   camY: 0, craneY: DECK + 300, drift: 0,
   ship: newShip(0, 0), leaving: null, departT: 0,
   hang: null, drop: null, emptyRope: null,
@@ -852,6 +869,7 @@ function hud() {
   [...el.dots.children].forEach((d, i) => d.classList.toggle('on', i < n));
   el.combo.textContent = st.combo >= 2 ? 'Streak ×' + st.combo : '';
   el.combo.classList.toggle('on', st.combo >= 2);
+  $('buoyHud').hidden = !st.buoy;
 }
 function titleMeta() {
   el.bestT.textContent = best; el.coinsT.textContent = coins;
@@ -882,18 +900,49 @@ function pivot() {
 }
 const stackTop = (sh = st.ship) => DECK + sh.blocks.length * CH;
 
+// Colours and codes are cosmetic and use Math.random, so skins never change the daily run.
+// Everything that matters for play (swing direction, special cargo) draws from rnd().
 function newCargo() {
   const V = skin().variants;
   let i;
-  do { i = Math.floor(rnd() * V.length); } while (i === st.lastColor && V.length > 1);
+  do { i = Math.floor(Math.random() * V.length); } while (i === st.lastColor && V.length > 1);
   st.lastColor = i;
-  return { c: V[i], code: PREFIX[rnd() * PREFIX.length | 0] + ' ' + (1000 + rnd() * 9000 | 0) };
+  return { c: V[i], code: PREFIX[Math.random() * PREFIX.length | 0] + ' ' + (1000 + Math.random() * 9000 | 0) };
 }
+function rollSpecial() {
+  const a = rnd(), b = rnd();                  // always two draws, so daily runs stay in step
+  let sp = null;
+  if (st.mode !== 'title' && st.blocksRun >= 3 && !st.lastSpecial && a < 0.13) {
+    sp = b < 0.5 ? 'gold' : b < 0.8 ? 'magnet' : 'buoy';
+    if (sp === 'buoy' && st.buoy) sp = 'gold';  // only one lifebuoy at a time
+  }
+  if (params.has('ff') && params.get('special') && st.mode !== 'title') sp = params.get('special');   // test helper
+  st.lastSpecial = !!sp;
+  return sp;
+}
+const seenSpecial = new Set((store.get('seenSpecial', '') || '').split(',').filter(Boolean));
 function spawnHang(instant) {
-  const cg = newCargo(), p = swing();
+  const cg = newCargo(), p = swing(), sp = rollSpecial();
+  if (sp && SPECIAL[sp]) {
+    cg.c = SPECIAL[sp];
+    if (!seenSpecial.has(sp)) {                 // explain each kind the first time it appears
+      seenSpecial.add(sp); store.set('seenSpecial', [...seenSpecial].join(','));
+      addText(SPECIAL[sp].hint, 0, stackTop() + 44, { size: 13, color: '#ffe2a8', w: 600, spacing: 1, life: 3.2 });
+    }
+  }
   st.hang = { c: cg.c, code: cg.code, spawn: instant ? 1 : 0, L0: st.emptyRope ? st.emptyRope.L : 26, A: p.A, w: p.w };
   st.emptyRope = null;
   st.swingT = rnd() < 0.5 ? 0 : Math.PI / p.w;
+}
+function saveRun() {                           // the lifebuoy forgives one miss
+  if (!st.buoy) return false;
+  st.buoy = false; st.combo = 0; st.saves = (st.saves || 0) + 1;
+  addText('Saved by the lifebuoy', 0, stackTop() + 50, { size: 16, color: '#ffd0a8', w: 600, spacing: 1, life: 2 });
+  slowmo(0.45, 0.6); SFX.perfect(2); buzz([20, 40, 20]);
+  missionEvent('buoySave');
+  st.spawnDelay = 1.1;
+  hud();
+  return true;
 }
 function hangState() {
   const h = st.hang, th = h.A * Math.sin(h.w * st.swingT), thd = h.A * h.w * Math.cos(h.w * st.swingT);
@@ -912,6 +961,7 @@ function startGame(isDaily) {
   el.hud.classList.add('on');
   st.score = 0; st.combo = 0; st.ships = 0; st.runCoins = 0; st.perfectsShip = 0; st.bestStreak = 0; st.blocksRun = 0;
   st.debris = []; st.drop = null; st.wobble = st.wobbleV = 0; st.runT = 0; st.lastColor = -1;
+  st.buoy = false; st.lastSpecial = false;
   st.todBase = st.tod;
   applyHarbor();                // the daily challenge has its own harbor
   if (st.ship.blocks.length || st.ship.x !== 0) {
@@ -959,6 +1009,7 @@ function land(d) {
 
   if (ad >= half + CW / 2) {                       // clean miss
     toDebris(d, 0);
+    if (saveRun()) return;
     gameOver('miss');
     return;
   }
@@ -966,11 +1017,14 @@ function land(d) {
     d.y = top + CH / 2; d.vy = -20; d.vx = dir * 70;
     toDebris(d, -dir * 2.6);
     SFX.land(0.6); buzz(20);
+    if (saveRun()) return;
     gameOver('tip');
     return;
   }
 
-  const perfect = ad <= PERFECT;
+  const sp = d.c.sp;
+  const perfect = ad <= (sp === 'magnet' ? MAGNET : PERFECT);
+  if (sp === 'magnet' && ad > PERFECT) addText('Magnet', sh.x + (under ? under.x : 0), top + CH + 40, { size: 14, color: '#ffb4b4', w: 600, spacing: 3 });
   const x = perfect ? (under ? under.x : 0) : rel;
   const b = { x, y: top, c: d.c, code: d.code, sq: 1, flash: perfect ? 1 : 0 };
   bl.push(b);
@@ -984,6 +1038,17 @@ function land(d) {
   missionEvent('blocks');
   if (perfect) { missionEvent('perfects'); missionEvent('streak', st.combo, true); }
   missionEvent('score', st.score, true);
+  if (sp === 'gold') {
+    const gain = (perfect ? 15 : 8) * (XMAS ? 2 : 1);
+    coins += gain; st.runCoins += gain; store.set('coins', coins);
+    addText('+' + gain, sh.x + x + 34, top + CH + 30, { size: 20, color: '#ffd56a', w: 600, life: 1.6 });
+    sparkle(sh.x + x, top + CH / 2); sparkle(sh.x + x, top + CH);
+    setTimeout(() => SFX.coin(), 120); bump(el.coinPill);
+    missionEvent('gold');
+  } else if (sp === 'buoy' && !st.buoy) {
+    st.buoy = true;
+    addText('Lifebuoy ready', sh.x + x, top + CH + 40, { size: 14, color: '#ffd0a8', w: 600, spacing: 2 });
+  }
 
   // tower reacts
   st.wobbleV += perfect ? rand(-0.03, 0.03) : -dir * Math.min(0.2, 0.03 + ad / CW * 0.35);
@@ -1715,7 +1780,14 @@ function drawHanging() {
     const { tX, tY } = drawRopes(Lr, th, 1);
     ctx.save(); ctx.translate(sx(tX), sy(tY)); ctx.rotate(-th); ctx.scale(S, S);
     drawSpreader();
-    ctx.globalAlpha = a; ctx.translate(0, CH); drawContainer(h.c, h.code, 0, { snow: XMAS });
+    ctx.globalAlpha = a; ctx.translate(0, CH);
+    if (h.c.sp) {                               // special cargo glows while it swings
+      ctx.save();
+      ctx.shadowColor = h.c.glow; ctx.shadowBlur = (12 + 10 * (0.5 + 0.5 * Math.sin(st.clock * 5))) * S * dpr;
+      ctx.fillStyle = h.c.glow; ctx.fillRect(-CW / 2 + 2, -CH + 2, CW - 4, CH - 4);
+      ctx.restore();
+    }
+    drawContainer(h.c, h.code, 0, { snow: XMAS });
     ctx.restore();
   } else {
     const r = st.emptyRope || { L: 26, th: 0 };
@@ -1893,7 +1965,9 @@ function drawContainer(v, code, flash, o = {}) {
   ctx.fillStyle = shade(v.darker);
   ctx.fillRect(x0, y0, 5, 4.5); ctx.fillRect(w / 2 - 5, y0, 5, 4.5);
   ctx.fillRect(x0, -4.5, 5, 4.5); ctx.fillRect(w / 2 - 5, -4.5, 5, 4.5);
-  if (!v.ribbon) {
+  if (v.sp) {
+    drawEmblem(v, x0, y0, w, h);
+  } else if (!v.ribbon) {
     ctx.fillStyle = shade(v.label, 0.6); ctx.font = '700 5px ' + FONT; ctx.textAlign = 'left';
     ctx.fillText(code, x0 + 9, y0 + 11);
   } else {                                           // gift ribbon, a little off centre
@@ -1926,6 +2000,37 @@ function drawContainer(v, code, flash, o = {}) {
   if (flash > 0) {
     ctx.fillStyle = `rgba(255,248,225,${flash * 0.45})`; ctx.fillRect(x0, y0, w, h);
     ctx.fillStyle = `rgba(255,240,200,${flash})`; ctx.fillRect(x0, y0 - 1, w, 2);
+  }
+}
+function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); }
+function drawEmblem(v, x0, y0, w, h) {
+  const cy = y0 + h / 2;
+  if (v.sp === 'gold') {
+    const t = (st.clock * 0.55) % 2.4 - 0.7, bx = x0 + t * w;   // a shine sweeping across
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+    const g = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
+    g.addColorStop(0, 'rgba(255,252,230,0)'); g.addColorStop(0.5, 'rgba(255,252,230,0.55)'); g.addColorStop(1, 'rgba(255,252,230,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(bx - 18, y0 + h); ctx.lineTo(bx - 2, y0); ctx.lineTo(bx + 18, y0); ctx.lineTo(bx + 2, y0 + h); ctx.fill();
+    ctx.restore();
+    circle(0, cy, 11, shade('#7d5410'));
+    circle(0, cy, 9.6, shade('#ffe39a'));
+    circle(0, cy, 7, shade('#e2a83a'));
+    ctx.fillStyle = shade('#fff6cf');
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const r = k % 2 ? 2 : 4.6, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, cy + Math.sin(a) * r); }
+    ctx.fill();
+  } else if (v.sp === 'magnet') {
+    circle(0, cy, 11.5, shade('#f4f1ec'));
+    ctx.strokeStyle = shade('#c23e3e'); ctx.lineWidth = 4.2; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(-5, cy - 5.5); ctx.lineTo(-5, cy); ctx.arc(0, cy, 5, Math.PI, 0, true); ctx.lineTo(5, cy - 5.5); ctx.stroke();
+    ctx.fillStyle = shade('#aeb6c2'); ctx.fillRect(-7.1, cy - 8.5, 4.2, 3.4); ctx.fillRect(2.9, cy - 8.5, 4.2, 3.4);
+  } else if (v.sp === 'buoy') {
+    ctx.fillStyle = shade('#f07a2a'); ctx.fillRect(x0 + 4, y0 + 3, w - 8, 3); ctx.fillRect(x0 + 4, y0 + h - 6.5, w - 8, 3);
+    ctx.lineWidth = 4.6; ctx.strokeStyle = shade('#f07a2a');
+    ctx.beginPath(); ctx.arc(0, cy, 8, 0, 6.283); ctx.stroke();
+    ctx.strokeStyle = shade('#ffffff');
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.arc(0, cy, 8, a - 0.34, a + 0.34); ctx.stroke(); }
   }
 }
 function drawBody(x, y, a, c, code, alpha) {
@@ -2147,7 +2252,11 @@ const MISSIONS = [
   { id: 'run4',     tier: 2, kind: 'runShips',  n: 4,   reward: 50, text: 'Send 4 ships in one run' },
   { id: 'score150', tier: 2, kind: 'score',     n: 150, reward: 50, text: 'Score 150 in one run' },
   { id: 'clean6',   tier: 2, kind: 'cleanShip', n: 1,   reward: 45, text: 'Send a ship with 6 perfect drops' },
-  { id: 'ships8',   tier: 2, kind: 'ships',     n: 8,   reward: 45, text: 'Send 8 ships' }
+  { id: 'ships8',   tier: 2, kind: 'ships',     n: 8,   reward: 45, text: 'Send 8 ships' },
+  // added with special containers; from the next day so today's missions stay the same
+  { id: 'gold2',    tier: 0, kind: 'gold',      n: 2,   reward: 20, text: 'Land 2 gold containers', since: '2026-12-26' },
+  { id: 'buoy1',    tier: 1, kind: 'buoySave',  n: 1,   reward: 30, text: 'Get saved by a lifebuoy', since: '2026-12-26' },
+  { id: 'gold6',    tier: 2, kind: 'gold',      n: 6,   reward: 45, text: 'Land 6 gold containers', since: '2026-12-26' }
 ];
 const MISSION_BONUS = 50;
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -2160,7 +2269,7 @@ function missionsToday() {
   if (!s || s.day !== day || typeof s.prog !== 'object' || !Array.isArray(s.claimed)) s = { day, prog: {}, claimed: [], bonus: false };
   const r = mulberry32(hashStr('missions:' + day)), list = [];
   for (const tier of [0, 1, 2]) {             // never two missions of the same kind
-    const pool = MISSIONS.filter(m => m.tier === tier && !list.some(x => x.kind === m.kind));
+    const pool = MISSIONS.filter(m => m.tier === tier && (!m.since || day >= m.since) && !list.some(x => x.kind === m.kind));
     list.push(pool[Math.floor(r() * pool.length)]);
   }
   s.list = list;
@@ -2367,7 +2476,7 @@ function applyHarbor() {
   st.todBase = t;
 }
 function applySkin() {
-  if (st.hang && !skin().variants.includes(st.hang.c)) { st.lastColor = -1; st.hang.c = newCargo().c; }
+  if (st.hang && !st.hang.c.sp && !skin().variants.includes(st.hang.c)) { st.lastColor = -1; st.hang.c = newCargo().c; }
 }
 function shopPick(id, onButton, btn) {
   const { list, kind, key } = shopList(), it = list.find(x => x.id === id);
@@ -2685,6 +2794,9 @@ if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : '
 // Test helper: ?ff=SECONDS runs the simulation ahead before the first frame.
 if (params.has('ff')) document.body.classList.add('notrans');
 if (params.has('ff')) for (let i = 0, n = (+params.get('ff') || 0) * 60; i < n; i++) update(1 / 60, 1 / 60);
+if (params.has('ff') && params.has('dump')) {         // test helper: game state for --dump-dom
+  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships });
+}
 if (params.has('ff') && params.has('after')) {        // test helper: show a screen after the fast-forward
   const a = params.get('after');
   if (a === 'missions' || a === 'title') { goHome(); if (a === 'missions') openMissions(); }
