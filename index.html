@@ -127,6 +127,11 @@
   @media (max-height: 720px) { .hint:not(.ios) { display: none; } }
   .buoyhud { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #ffd0a8; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
   .buoyhud[hidden] { display: none; }
+  .flycoin { position: fixed; z-index: 30; width: 16px; height: 16px; pointer-events: none; box-shadow: 0 0 10px rgba(255, 210, 90, .8); }
+  .spline { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: -10px 0 18px; }
+  .spline:empty { display: none; }
+  .spline span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(255, 255, 255, .08); }
+  .spline i { width: 9px; height: 9px; border-radius: 3px; }
   .buoyhud svg { width: 16px; height: 16px; }
 
   /* ---------- Daily challenge ---------- */
@@ -462,6 +467,7 @@
       <div><span>Ships</span><b id="overShips">0</b></div>
       <div><span>Coins</span><b id="overCoins">0</b></div>
     </div>
+    <div class="spline" id="specialLine"></div>
     <form class="nameform" id="nameForm" hidden>
       <label for="nameInput" id="nameLabel">Put your score on the board</label>
       <div class="namerow">
@@ -638,15 +644,17 @@ function makeVariant(base, s, i) {
 }
 SKINS.forEach(s => { s.variants = s.colors.map((c, i) => makeVariant(c, s, i)); });
 /* Special containers keep their own look whatever the skin. */
+// Bright colours no skin uses, a label while they swing, and an effect you can see when they land.
 const SPECIAL = {
-  gold:   { ...makeVariant('#d6a23a', { trim: '#fff0b8' }, 0), sp: 'gold',   glow: 'rgba(255,214,110,0.95)',
-            hint: 'Gold container · land it for coins' },
-  magnet: { ...makeVariant('#c23e3e', {}, 0),                  sp: 'magnet', glow: 'rgba(255,120,120,0.9)',
-            hint: 'Magnet · snaps into place when close' },
-  buoy:   { ...makeVariant('#eceff3', {}, 0),                  sp: 'buoy',   glow: 'rgba(255,170,90,0.9)',
-            hint: 'Lifebuoy · saves your next miss' }
+  gold:   { ...makeVariant('#f4c21f', { trim: '#fff6c8' }, 0), sp: 'gold',   glow: 'rgba(255,214,90,1)',
+            tag: 'GOLD · COINS', tagBg: '#ffd34a', tagFg: '#3a2a00', hint: 'Gold container · land it for coins' },
+  magnet: { ...makeVariant('#2f63ff', { trim: '#cfe0ff' }, 0), sp: 'magnet', glow: 'rgba(90,150,255,1)',
+            tag: 'MAGNET · AUTO PERFECT', tagBg: '#4f86ff', tagFg: '#ffffff', hint: 'Magnet · pulls itself into a perfect spot' },
+  buoy:   { ...makeVariant('#ff6a1a', { trim: '#ffffff' }, 0), sp: 'buoy',   glow: 'rgba(255,140,60,1)',
+            tag: 'LIFEBUOY · EXTRA LIFE', tagBg: '#ff7a2e', tagFg: '#ffffff', hint: 'Lifebuoy · your next miss is forgiven' }
 };
-const MAGNET = 22;                       // a magnet container counts as perfect within this distance
+const MAGNET = 30;                       // a magnet container counts as perfect within this distance
+const GOLD_COINS = [12, 25];             // normal landing, perfect landing (doubled over the holidays)
 
 let owned;
 try { owned = JSON.parse(store.get('owned', '')); } catch (e) { owned = null; }
@@ -717,6 +725,7 @@ const newShip = (x, n) => ({ x, blocks: [], v: 0, name: SHIP_NAMES[n % SHIP_NAME
 const st = {
   mode: 'title', t: 0, clock: 0, runT: 0, runDay: '', buoy: false, lastSpecial: false,
   fever: false, feverA: 0, feverCount: 0, embers: [],
+  saves: 0, runGold: 0, magnetSaves: 0, savedFlash: 0,
   camY: 0, craneY: DECK + 300, drift: 0,
   ship: newShip(0, 0), leaving: null, departT: 0,
   hang: null, drop: null, emptyRope: null,
@@ -856,7 +865,17 @@ const SFX = {
       osc('sine', 5200 + Math.random() * 800, 0, 0.08, 0.008, d);
     }
   },
-  coin() { if (!live()) return; osc('sine', 1318.5, 0, 0.25, 0.06); osc('sine', 1760, 0, 0.4, 0.05, 0.09); }
+  coin() { if (!live()) return; osc('sine', 1318.5, 0, 0.25, 0.06); osc('sine', 1760, 0, 0.4, 0.05, 0.09); },
+  magnet() {                                       // an electric zip as the container snaps over
+    if (!live()) return;
+    osc('square', 220, 1320, 0.16, 0.035); osc('sine', 660, 1980, 0.2, 0.06, 0.02);
+    osc('sine', 1568, 0, 0.5, 0.05, 0.16);
+  },
+  saved() {                                        // a bright rising chord
+    if (!live()) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { osc('triangle', f, 0, 0.9, 0.07, i * 0.07); osc('sine', f * 2, 0, 0.5, 0.025, i * 0.07); });
+  },
+  coinTick(i) { if (!live()) return; osc('sine', 1568 + i * 60, 0, 0.12, 0.035); }
 };
 const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 
@@ -997,11 +1016,14 @@ function newCargo() {
 function rollSpecial() {
   const a = rnd(), b = rnd();                  // always two draws, so daily runs stay in step
   let sp = null;
-  if (st.mode !== 'title' && st.blocksRun >= 3 && !st.lastSpecial && a < 0.13) {
+  if (st.mode !== 'title' && st.blocksRun >= 2 && !st.lastSpecial && a < 0.18) {
     sp = b < 0.5 ? 'gold' : b < 0.8 ? 'magnet' : 'buoy';
     if (sp === 'buoy' && st.buoy) sp = 'gold';  // only one lifebuoy at a time
   }
-  if (params.has('ff') && params.get('special') && st.mode !== 'title') sp = params.get('special');   // test helper
+  if (params.has('ff') && params.get('special') && st.mode !== 'title') {   // test helper: one kind, or a list in turn
+    const list = params.get('special').split(',');
+    sp = list[st.blocksRun % list.length];
+  }
   st.lastSpecial = !!sp;
   return sp;
 }
@@ -1037,12 +1059,31 @@ function endFever(show) {
   if (show) addText('Fever over', 0, stackTop() + 60, { size: 14, color: '#ffd2a8', w: 600, spacing: 3, life: 1.4 });
   hud();
 }
+// Coins fly from the gold container to the coin counter, ticking as they arrive.
+function coinFly(x, y, n) {
+  const pill = el.coinPill.getBoundingClientRect(), tx = pill.left + 14, ty = pill.top + pill.height / 2;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('span');
+    c.className = 'coin flycoin';
+    c.style.left = x + 'px'; c.style.top = y + 'px';
+    document.body.appendChild(c);
+    const dx = (Math.random() - 0.5) * 90, dy = -30 - Math.random() * 50, d = 650 + i * 55;
+    const anim = c.animate([
+      { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.25)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(calc(-50% + ${tx - x}px), calc(-50% + ${ty - y}px)) scale(.8)`, opacity: 1 }
+    ], { duration: d, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+    anim.onfinish = () => { c.remove(); SFX.coinTick(i); if (i === n - 1) { bump(el.coinPill); hud(); } };
+  }
+}
 function saveRun() {                           // the lifebuoy forgives one miss
   if (!st.buoy) return false;
   endFever(true);
   st.buoy = false; st.combo = 0; st.saves = (st.saves || 0) + 1;
-  addText('Saved by the lifebuoy', 0, stackTop() + 50, { size: 16, color: '#ffd0a8', w: 600, spacing: 1, life: 2 });
-  slowmo(0.45, 0.6); SFX.perfect(2); buzz([20, 40, 20]);
+  addText('SAVED!', 0, stackTop() + 78, { size: 36, color: '#ff9a52', w: 800, spacing: 6, life: 2 });
+  addText('The lifebuoy caught that one', 0, stackTop() + 50, { size: 14, color: '#ffffff', w: 600, spacing: 1, life: 2 });
+  slowmo(0.3, 1.0); SFX.saved(); buzz([20, 40, 20, 40, 60]);
+  st.savedFlash = 1;
   missionEvent('buoySave');
   st.spawnDelay = 1.1;
   hud();
@@ -1065,7 +1106,7 @@ function startGame(isDaily) {
   el.hud.classList.add('on');
   st.score = 0; st.combo = 0; st.ships = 0; st.runCoins = 0; st.perfectsShip = 0; st.bestStreak = 0; st.blocksRun = 0;
   st.debris = []; st.drop = null; st.wobble = st.wobbleV = 0; st.runT = 0; st.lastColor = -1;
-  st.buoy = false; st.lastSpecial = false;
+  st.buoy = false; st.lastSpecial = false; st.saves = 0; st.runGold = 0; st.magnetSaves = 0;
   endFever(false); st.feverCount = 0;
   st.todBase = st.tod;
   applyHarbor();                // the daily challenge has its own harbor
@@ -1129,10 +1170,15 @@ function land(d) {
 
   const sp = d.c.sp;
   const perfect = ad <= (sp === 'magnet' ? MAGNET : PERFECT);
-  if (sp === 'magnet' && ad > PERFECT) addText('Magnet', sh.x + (under ? under.x : 0), top + CH + 40, { size: 14, color: '#ffb4b4', w: 600, spacing: 3 });
+  const magnetHelp = sp === 'magnet' && ad > PERFECT && perfect;   // it would not have been perfect without the magnet
   const x = perfect ? (under ? under.x : 0) : rel;
-  const b = { x, y: top, c: d.c, code: d.code, sq: 1, flash: perfect ? 1 : 0 };
+  const b = { x, y: top, c: d.c, code: d.code, sq: 1, flash: perfect ? 1 : 0, ox: magnetHelp ? rel - x : 0, mag: magnetHelp ? 1 : 0 };
   bl.push(b);
+  if (magnetHelp) {                                  // the container visibly slides into place
+    st.magnetSaves++;
+    addText('Magnet saved it!', sh.x + x, top + CH + 42, { size: 16, color: '#a9c6ff', w: 700, spacing: 1, life: 1.6 });
+    SFX.magnet();
+  }
 
   let pts = 1;
   st.blocksRun++;
@@ -1148,15 +1194,17 @@ function land(d) {
   if (perfect) { missionEvent('perfects'); missionEvent('streak', st.combo, true); }
   missionEvent('score', st.score, true);
   if (sp === 'gold') {
-    const gain = (perfect ? 15 : 8) * (XMAS ? 2 : 1);
-    coins += gain; st.runCoins += gain; store.set('coins', coins);
-    addText('+' + gain, sh.x + x + 34, top + CH + 30, { size: 20, color: '#ffd56a', w: 600, life: 1.6 });
+    const gain = GOLD_COINS[perfect ? 1 : 0] * (XMAS ? 2 : 1);
+    coins += gain; st.runCoins += gain; st.runGold += gain; store.set('coins', coins);
+    addText('+' + gain + ' coins', sh.x + x, top + CH + 42, { size: 20, color: '#ffd56a', w: 800, life: 1.8 });
     sparkle(sh.x + x, top + CH / 2); sparkle(sh.x + x, top + CH);
-    setTimeout(() => SFX.coin(), 120); bump(el.coinPill);
+    coinFly(sx(sh.x + x), sy(top + CH / 2), Math.min(12, 4 + Math.round(gain / 6)));
     missionEvent('gold');
   } else if (sp === 'buoy' && !st.buoy) {
     st.buoy = true;
-    addText('Lifebuoy ready', sh.x + x, top + CH + 40, { size: 14, color: '#ffd0a8', w: 600, spacing: 2 });
+    addText('Extra life', sh.x + x, top + CH + 42, { size: 18, color: '#ffb27a', w: 800, spacing: 2, life: 1.8 });
+    SFX.perfect(4);
+    const hb = $('buoyHud'); hb.style.animation = 'none'; void hb.offsetWidth; hb.style.animation = '';
   }
 
   // tower reacts
@@ -1244,6 +1292,11 @@ function showOver() {
   $('overShips').textContent = st.ships;
   $('overStreak').textContent = '×' + st.bestStreak;
   $('overCoins').textContent = '+' + st.runCoins;
+  const chips = [];                             // what the special containers did this run
+  if (st.runGold) chips.push(['#f4c21f', `Gold +${st.runGold}`]);
+  if (st.magnetSaves) chips.push(['#4f86ff', `Magnet saved ${st.magnetSaves}×`]);
+  if (st.saves) chips.push(['#ff7a2e', `Lifebuoy saved ${st.saves}×`]);
+  $('specialLine').innerHTML = chips.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
   missionEvent('runs');
   if (dailyRun) missionEvent('daily', 1, true);
   boardAfterRun({ score: st.score, streak: st.bestStreak, ships: st.ships, blocks: st.blocksRun, daily: dailyRun, day: st.runDay });
@@ -1344,7 +1397,12 @@ function update(dt, rdt) {
 
   st.wobbleV += (-70 * st.wobble - 3.2 * st.wobbleV) * dt;
   st.wobble += st.wobbleV * dt;
-  for (const b of st.ship.blocks) { b.sq = Math.max(0, b.sq - dt * 4); b.flash = Math.max(0, b.flash - dt * 1.6); }
+  for (const b of st.ship.blocks) {
+    b.sq = Math.max(0, b.sq - dt * 4); b.flash = Math.max(0, b.flash - dt * 1.6);
+    if (b.ox) { b.ox *= Math.exp(-11 * dt); if (Math.abs(b.ox) < 0.05) b.ox = 0; }
+    if (b.mag) b.mag = Math.max(0, b.mag - dt * 1.4);
+  }
+  if (st.savedFlash) st.savedFlash = Math.max(0, st.savedFlash - rdt * 1.8);
 
   const top = stackTop();
   const camT = Math.max(0, top - (baseY - ch * 0.6) / S);
@@ -1437,7 +1495,8 @@ function autoplay() {
   const xl = x0 + vx * t + 0.5 * st.wind * t * t - st.ship.x;
   const under = st.ship.blocks[st.ship.blocks.length - 1];
   const n = st.ships * PER_SHIP + st.ship.blocks.length;
-  const target = (under ? under.x : 0) + (AUTO_FAIL && n + 1 >= AUTO_FAIL ? 75 : 0);
+  const magOff = params.has('magtest') && st.hang.c.sp === 'magnet' ? 20 : 0;   // test helper: let the magnet do the work
+  const target = (under ? under.x : 0) + magOff + (AUTO_FAIL && n + 1 >= AUTO_FAIL ? 75 : 0);
   if (Math.abs(xl - target) < 3) release();
 }
 
@@ -1475,6 +1534,11 @@ function render() {
   drawTexts();
   drawVignette();
   if (st.feverA > 0.01) drawFever();
+  if (st.savedFlash > 0) {                       // a warm flash when the lifebuoy saves the run
+    const g = ctx.createRadialGradient(cw / 2, ch * 0.55, 0, cw / 2, ch * 0.55, Math.hypot(cw, ch) * 0.6);
+    g.addColorStop(0, `rgba(255,190,120,${st.savedFlash * 0.35})`); g.addColorStop(1, `rgba(255,120,60,${st.savedFlash * 0.15})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+  }
   if (fade) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = clamp(fade.a, 0, 1);
@@ -1916,12 +1980,30 @@ function drawHanging() {
     ctx.globalAlpha = a; ctx.translate(0, CH);
     if (h.c.sp) {                               // special cargo glows while it swings
       ctx.save();
-      ctx.shadowColor = h.c.glow; ctx.shadowBlur = (12 + 10 * (0.5 + 0.5 * Math.sin(st.clock * 5))) * S * dpr;
+      ctx.shadowColor = h.c.glow; ctx.shadowBlur = (20 + 14 * (0.5 + 0.5 * Math.sin(st.clock * 5))) * S * dpr;
       ctx.fillStyle = h.c.glow; ctx.fillRect(-CW / 2 + 2, -CH + 2, CW - 4, CH - 4);
+      ctx.fillRect(-CW / 2 + 2, -CH + 2, CW - 4, CH - 4);
       ctx.restore();
     }
     drawContainer(h.c, h.code, 0, { snow: XMAS });
     ctx.restore();
+    if (h.c.sp && a > 0.5) {                    // label under the swinging container, kept upright
+      const bx = sx(tX) + CH * S * Math.sin(th), by = sy(tY) + CH * S * Math.cos(th) + 19 * S;
+      const pop = 1 + 0.05 * Math.sin(st.clock * 6), fs = 10.5 * S * pop;
+      ctx.save();
+      ctx.globalAlpha = clamp((a - 0.5) * 2, 0, 1);
+      ctx.font = `800 ${fs}px ${FONT}`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = (1.6 * S) + 'px';
+      const tw = ctx.measureText(h.c.tag).width, pw = tw + 22 * S, ph = 22 * S * pop;
+      ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10 * S * dpr; ctx.shadowOffsetY = 3 * S * dpr;
+      ctx.fillStyle = h.c.tagBg; roundRect(bx - pw / 2, by - ph / 2, pw, ph, ph / 2); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = h.c.tagFg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(h.c.tag, bx + 0.8 * S, by + 0.5 * S);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      ctx.textBaseline = 'alphabetic';
+      ctx.restore();
+    }
   } else {
     const r = st.emptyRope || { L: 26, th: 0 };
     const { tX, tY } = drawRopes(r.L, r.th, 1);
@@ -1987,7 +2069,7 @@ function drawShip(sh, active) {
   if (active) ctx.rotate(-st.wobble);
   let prev = null;
   for (const b of sh.blocks) {
-    ctx.save(); ctx.translate(b.x, -(b.y - DECK));
+    ctx.save(); ctx.translate(b.x + (b.ox || 0), -(b.y - DECK));
     const l = Math.max(b.x - CW / 2, prev ? prev.x - CW / 2 : -122) - b.x;
     const r = Math.min(b.x + CW / 2, prev ? prev.x + CW / 2 : 122) - b.x;
     if (r > l) {
@@ -1997,6 +2079,14 @@ function drawShip(sh, active) {
     }
     if (b.sq > 0) { const q = b.sq * b.sq; ctx.scale(1 + 0.05 * q, 1 - 0.08 * q); }
     drawContainer(b.c, b.code, b.flash, { snow: XMAS, bow: b === sh.blocks[sh.blocks.length - 1] });
+    if (b.mag > 0) {                            // magnetic field lines pulling it onto the one below
+      const k = b.mag;
+      ctx.strokeStyle = `rgba(150,190,255,${0.9 * k})`; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 4; i++) {
+        const r = 10 + i * 9 + (1 - k) * 14;
+        ctx.beginPath(); ctx.ellipse(-(b.ox || 0), 0, r * 1.6, r * 0.45, 0, 0, 6.283); ctx.stroke();
+      }
+    }
     ctx.restore();
     prev = b;
   }
@@ -2142,7 +2232,7 @@ function drawEmblem(v, x0, y0, w, h) {
     const t = (st.clock * 0.55) % 2.4 - 0.7, bx = x0 + t * w;   // a shine sweeping across
     ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
     const g = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
-    g.addColorStop(0, 'rgba(255,252,230,0)'); g.addColorStop(0.5, 'rgba(255,252,230,0.55)'); g.addColorStop(1, 'rgba(255,252,230,0)');
+    g.addColorStop(0, 'rgba(255,252,230,0)'); g.addColorStop(0.5, 'rgba(255,255,240,0.8)'); g.addColorStop(1, 'rgba(255,252,230,0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(bx - 18, y0 + h); ctx.lineTo(bx - 2, y0); ctx.lineTo(bx + 18, y0); ctx.lineTo(bx + 2, y0 + h); ctx.fill();
     ctx.restore();
@@ -2154,16 +2244,22 @@ function drawEmblem(v, x0, y0, w, h) {
     for (let k = 0; k < 10; k++) { const r = k % 2 ? 2 : 4.6, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, cy + Math.sin(a) * r); }
     ctx.fill();
   } else if (v.sp === 'magnet') {
+    ctx.strokeStyle = shade('#cfe0ff', 0.55); ctx.lineWidth = 1.1;           // field lines
+    for (const r of [15, 19]) { ctx.beginPath(); ctx.arc(0, cy, r, -2.4, -0.74); ctx.stroke(); ctx.beginPath(); ctx.arc(0, cy, r, 0.74, 2.4); ctx.stroke(); }
     circle(0, cy, 11.5, shade('#f4f1ec'));
     ctx.strokeStyle = shade('#c23e3e'); ctx.lineWidth = 4.2; ctx.lineCap = 'butt';
     ctx.beginPath(); ctx.moveTo(-5, cy - 5.5); ctx.lineTo(-5, cy); ctx.arc(0, cy, 5, Math.PI, 0, true); ctx.lineTo(5, cy - 5.5); ctx.stroke();
     ctx.fillStyle = shade('#aeb6c2'); ctx.fillRect(-7.1, cy - 8.5, 4.2, 3.4); ctx.fillRect(2.9, cy - 8.5, 4.2, 3.4);
   } else if (v.sp === 'buoy') {
-    ctx.fillStyle = shade('#f07a2a'); ctx.fillRect(x0 + 4, y0 + 3, w - 8, 3); ctx.fillRect(x0 + 4, y0 + h - 6.5, w - 8, 3);
-    ctx.lineWidth = 4.6; ctx.strokeStyle = shade('#f07a2a');
+    ctx.fillStyle = shade('#ffffff', 0.85);                  // reflective safety bands
+    for (const bx of [x0 + 12, w / 2 - 18]) ctx.fillRect(bx, y0 + 3, 6, h - 6.5);
+    circle(0, cy, 12.5, shade('#fff7ef'));
+    ctx.lineWidth = 4.6; ctx.strokeStyle = shade('#f05a14');
     ctx.beginPath(); ctx.arc(0, cy, 8, 0, 6.283); ctx.stroke();
     ctx.strokeStyle = shade('#ffffff');
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.arc(0, cy, 8, a - 0.34, a + 0.34); ctx.stroke(); }
+    ctx.lineWidth = 0.8; ctx.strokeStyle = shade('#c94a10', 0.6);
+    ctx.beginPath(); ctx.arc(0, cy, 10.4, 0, 6.283); ctx.stroke();
   }
 }
 function drawBody(x, y, a, c, code, alpha) {
@@ -2930,7 +3026,7 @@ if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : '
 if (params.has('ff')) document.body.classList.add('notrans');
 if (params.has('ff')) for (let i = 0, n = (+params.get('ff') || 0) * 60; i < n; i++) update(1 / 60, 1 / 60);
 if (params.has('ff') && params.has('dump')) {         // test helper: game state for --dump-dom
-  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on });
+  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves });
 }
 if (params.has('ff') && params.has('after')) {        // test helper: show a screen after the fast-forward
   const a = params.get('after');
