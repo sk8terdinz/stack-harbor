@@ -51,10 +51,11 @@ begin
   if p_device is null or v_name = '' then
     raise exception 'name required';
   end if;
-  -- Each container scores at most 9 points (1 + a streak bonus capped at 8).
+  -- Each container scores at most 9 points (1 + a streak bonus capped at 8),
+  -- or 18 when Fever doubles a perfect drop.
   if p_blocks is null or p_score is null or p_streak is null or p_ships is null
      or p_blocks < 0 or p_blocks > 5000 or p_score < 0 or p_streak < 0 or p_ships < 0
-     or p_score > p_blocks * 9 or p_streak > p_blocks or p_ships > p_blocks / 10 then
+     or p_score > p_blocks * 18 or p_streak > p_blocks or p_ships > p_blocks / 10 then
     raise exception 'score not possible';
   end if;
 
