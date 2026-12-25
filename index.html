@@ -180,7 +180,38 @@
   .mclaim { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1a2233; background: linear-gradient(#fff3d2, #e9c47a); animation: glow 1.8s ease-in-out infinite; }
   @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(255, 226, 168, .18); } }
 
-  #missions { justify-content: flex-start; padding: 0; }
+  #missions, #prep { justify-content: flex-start; padding: 0; }
+
+  /* ---------- Boosters and continue ---------- */
+  .bicon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+  .bicon svg { width: 24px; height: 24px; }
+  .pick {
+    min-width: 76px; height: 36px; padding: 0 12px; border-radius: 999px; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font: 700 13px var(--font); color: #1a2233; background: linear-gradient(#fffaf0, #efe1c7); transition: transform .15s, background .2s;
+  }
+  .pick:active { transform: scale(.96); }
+  .pick.on { color: #1a2233; background: linear-gradient(#fff3d2, #e9c47a); box-shadow: 0 0 0 2px rgba(255, 226, 168, .5); }
+  .pick.on svg { width: 14px; height: 14px; }
+  .pick.poor { background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .6); cursor: default; }
+  .mitem.chosen { border-color: rgba(255, 226, 168, .8); background: rgba(255, 226, 168, .08); }
+  .mdesc { margin-top: 3px; font-size: 12px; line-height: 1.35; opacity: .66; }
+  .prepnote { margin-top: 12px; text-align: center; font-size: 11.5px; opacity: .55; }
+  .prepbtns { display: flex; flex-direction: column; align-items: center; }
+  .prepbtns .play { margin-top: 16px; display: inline-flex; align-items: center; gap: 10px; }
+  .prepbtns .play .coin { width: 14px; height: 14px; }
+  .prepbtns .link { margin-top: 6px; }
+  .boosthud { margin-top: 6px; font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #a9c6ff; }
+  .boosthud:empty { display: none; }
+
+  #offer { justify-content: flex-start; padding-top: max(104px, calc(env(safe-area-inset-top) + 84px)); }   /* above the stack, so it stays in view */
+  .offer .big { margin: 10px 0 6px; }
+  .offer p { margin: 0 0 18px; font-size: 14px; line-height: 1.45; opacity: .78; }
+  .offer .play { display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(#fff3d2, #e9c47a); }
+  .offer .play .coin { width: 15px; height: 15px; }
+  .offer .play:disabled { opacity: .55; }
+  .otimer { height: 4px; margin: 18px 10px 4px; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+  .otimer b { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #e9c47a, #fff0c8); transform-origin: left; }
   .mlist { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; overflow-y: auto; padding: 2px; margin-left: -2px; margin-right: -2px; }
   .mitem {
     display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 12px;
@@ -282,7 +313,7 @@
   }
   .screen.hidden .sheet { transform: translateY(-40px); }
   @media (min-width: 900px) {
-    #shop, #board, #missions { justify-content: center; align-items: flex-start; padding-left: 28px; }
+    #shop, #board, #missions, #prep { justify-content: center; align-items: flex-start; padding-left: 28px; }
     .sheet { width: 440px; max-height: calc(100vh - 56px); border-radius: 28px; border: 1px solid rgba(255, 255, 255, .14); padding-top: 24px; }
     .screen.hidden .sheet { transform: translateX(-40px); }
   }
@@ -321,7 +352,7 @@
   .buy.price { background: linear-gradient(#fffaf0, #efe1c7); font-size: 13px; letter-spacing: .04em; }
   .buy.poor { background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .8); }
   .buy.using { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1px rgba(255, 226, 168, .5); cursor: default; }
-  .buy.shake { animation: shake .4s; }
+  .buy.shake, .pick.shake { animation: shake .4s; }
   @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
   .item.unlocked { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
   @keyframes pop { 0% { transform: scale(.95); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
@@ -403,6 +434,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="#f07a2a" stroke-width="4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4.4 6.6" transform="rotate(-23 12 12)"/></svg>
         Lifebuoy
       </div>
+      <div class="boosthud" id="boostHud"></div>
     </div>
     <div class="score">
       <div id="score">0</div>
@@ -524,6 +556,32 @@
     <div class="mbonus" id="missionBonus"></div>
     <div class="mfoot" id="missionFoot"></div>
     <button class="play done" id="missionsDone">Done</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="prep">
+  <div class="sheet" role="dialog" aria-label="Boosters">
+    <div class="sheet-head">
+      <div><div class="kicker">Before you sail</div><h2>Boosters</h2></div>
+      <div class="pill"><span class="coin"></span><span id="prepCoins">0</span></div>
+    </div>
+    <div class="mlist" id="prepList"></div>
+    <div class="prepnote">Boosters last one run. They are not used in the daily challenge.</div>
+    <div class="prepbtns">
+      <button class="play" id="prepStart">Start</button>
+      <button class="link" id="prepBack">Back</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="offer">
+  <div class="card offer">
+    <div class="kicker">One more chance</div>
+    <div class="big" id="offerScore">0</div>
+    <p>Keep your stack and your score,<br>and carry on from here.</p>
+    <button class="play" id="offerYes"><span class="coin"></span><span id="offerCost">75</span> · Continue</button>
+    <div class="otimer"><b id="offerBar"></b></div>
+    <button class="link" id="offerNo">No thanks</button>
   </div>
 </div>
 
@@ -1000,6 +1058,10 @@ function hud() {
   el.combo.classList.toggle('on', st.combo >= 2);
   el.hud.classList.toggle('fever', !!st.fever);
   $('buoyHud').hidden = !st.buoy;
+  const bh = [];
+  if (st.boostMagnet > 0) bh.push('Magnet ×' + st.boostMagnet);
+  if (st.boostSlow && st.ships === 0) bh.push('Slow swing');
+  $('boostHud').textContent = bh.join(' · ');
 }
 function titleMeta() {
   el.bestT.textContent = best; el.coinsT.textContent = coins;
@@ -1018,6 +1080,7 @@ function swing() {
   else if (m === 'wide') A = Math.min(0.63, A + 0.08);
   else if (m === 'drift') drift = Math.max(drift, 30);
   if (st.fever) w *= 1.08;
+  if (st.boostSlow && st.ships === 0) w *= 0.8;   // slow-swing booster: the whole first ship
   return { A, w, drift };
 }
 function windNow() {
@@ -1056,7 +1119,9 @@ function rollSpecial() {
 }
 const seenSpecial = new Set((store.get('seenSpecial', '') || '').split(',').filter(Boolean));
 function spawnHang(instant) {
-  const cg = newCargo(), p = swing(), sp = rollSpecial();
+  const cg = newCargo(), p = swing();
+  let sp = rollSpecial();
+  if (st.boostMagnet > 0 && st.mode !== 'title') { sp = 'magnet'; st.boostMagnet--; st.lastSpecial = true; hud(); }
   if (sp && SPECIAL[sp]) {
     cg.c = SPECIAL[sp];
     if (!seenSpecial.has(sp)) {                 // explain each kind the first time it appears
@@ -1086,6 +1151,104 @@ function endFever(show) {
   if (show) addText('Fever over', 0, stackTop() + 60, { size: 14, color: '#ffd2a8', w: 600, spacing: 3, life: 1.4 });
   hud();
 }
+/* Continue after a game over: once per run, for coins, not in the daily challenge. */
+const CONTINUE_COST = 75, OFFER_TIME = 7;
+const canContinue = () => !dailyRun && !st.continued && st.blocksRun >= 5 && coins >= CONTINUE_COST;
+function showOffer() {
+  st.mode = 'offer'; st.offerT = OFFER_TIME; st.offerReady = st.clock + 0.7;   // a short pause so a stray tap cannot buy it
+  $('offerScore').textContent = st.score;
+  $('offerCost').textContent = CONTINUE_COST;
+  $('offerYes').disabled = true;
+  $('offerBar').style.transform = 'scaleX(1)';
+  el.over.classList.add('hidden');
+  $('offer').classList.remove('hidden');
+  SFX.perfect(3);
+}
+function acceptOffer() {
+  if (st.mode !== 'offer' || coins < CONTINUE_COST || st.clock < st.offerReady) return;
+  coins -= CONTINUE_COST; store.set('coins', coins);
+  st.continued = true;
+  $('offer').classList.add('hidden');
+  // carry on from the stack that is left: anything still unstable falls off first
+  for (let s = stability(st.ship.blocks); s.fail >= 0; s = stability(st.ship.blocks)) collapse(s.fail, s.dir);
+  st.mode = 'play'; st.drop = null; st.hang = null; st.combo = 0; st.wobble = st.wobbleV = 0;
+  st.slowTo = 1; st.slowT = 0; st.slow = 1;
+  st.spawnDelay = 0.6;
+  addText('Keep stacking!', 0, stackTop() + 70, { size: 20, color: '#ffe2a8', w: 700, spacing: 2, life: 1.6 });
+  SFX.saved(); buzz([15, 30, 15]); bump(el.coinPill);
+  hud();
+}
+function declineOffer() {
+  if (st.mode !== 'offer') return;
+  $('offer').classList.add('hidden');
+  showOver();
+}
+$('offerYes').addEventListener('click', acceptOffer);
+$('offerNo').addEventListener('click', declineOffer);
+
+/* Boosters, bought before a normal run. */
+const MAGNET_BOOST = 5;
+const BOOSTERS = [
+  { id: 'buoy',   name: 'Lifebuoy start', desc: 'Begin with a lifebuoy: your first miss is forgiven.', price: 40, bg: 'rgba(255,122,46,.18)',
+    icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#ff7a2e" stroke-width="4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4.4 6.6" transform="rotate(-23 12 12)"/></svg>' },
+  { id: 'magnet', name: 'Magnet ×' + MAGNET_BOOST, desc: 'The first ' + MAGNET_BOOST + ' containers are magnets.', price: 60, bg: 'rgba(79,134,255,.2)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.4"><path d="M7 5v7a5 5 0 0 0 10 0V5" stroke="#ff5a5a"/><path d="M7 5v3M17 5v3" stroke="#cfd6e2"/></svg>' },
+  { id: 'slow',   name: 'Slow swing', desc: 'The crane swings 20% slower for the whole first ship.', price: 50, bg: 'rgba(110,220,200,.18)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fe3d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>' }
+];
+const prep = { open: false, picked: new Set() };
+const prepCost = () => BOOSTERS.filter(b => prep.picked.has(b.id)).reduce((a, b) => a + b.price, 0);
+function playNormal() {                        // Play / Play again: offer boosters when the player can afford one
+  if (coins < Math.min(...BOOSTERS.map(b => b.price))) { startGame(false); return; }
+  openPrep();
+}
+function openPrep() {
+  audioInit();
+  prep.open = true; prep.picked.clear();
+  el.title.classList.add('hidden'); el.over.classList.add('hidden');
+  $('prep').classList.remove('hidden');
+  renderPrep();
+}
+function closePrep() {
+  prep.open = false;
+  $('prep').classList.add('hidden');
+  if (st.mode === 'title') { titleMeta(); el.title.classList.remove('hidden'); }
+  else if (st.mode === 'over') el.over.classList.remove('hidden');
+}
+function renderPrep() {
+  const cost = prepCost();
+  $('prepCoins').textContent = coins;
+  $('prepList').innerHTML = BOOSTERS.map(b => {
+    const on = prep.picked.has(b.id), poor = !on && coins - cost < b.price;
+    const btn = on ? `<button class="pick on" data-boost="${b.id}">${CHECK_SVG}Added</button>`
+      : `<button class="pick${poor ? ' poor' : ''}" data-boost="${b.id}"><span class="coin"></span>${b.price}</button>`;
+    return `<div class="mitem${on ? ' chosen' : ''}"><div class="bicon" style="background:${b.bg}">${b.icon}</div>
+      <div class="mtext"><div class="mtitle">${b.name}</div><div class="mdesc">${b.desc}</div></div>${btn}</div>`;
+  }).join('');
+  $('prepStart').innerHTML = cost ? `Start · <span class="coin"></span>${cost}` : 'Start';
+}
+$('prepList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-boost]');
+  if (!btn) return;
+  const b = BOOSTERS.find(x => x.id === btn.dataset.boost);
+  if (prep.picked.has(b.id)) prep.picked.delete(b.id);
+  else if (coins - prepCost() >= b.price) { prep.picked.add(b.id); SFX.coin(); }
+  else { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); buzz(30); return; }
+  renderPrep();
+});
+function prepStart() {
+  const cost = prepCost();
+  if (cost > coins) return;
+  const boosts = {};
+  prep.picked.forEach(id => { boosts[id] = true; });
+  coins -= cost; store.set('coins', coins);
+  prep.open = false;
+  $('prep').classList.add('hidden');
+  startGame(false, boosts);
+}
+$('prepStart').addEventListener('click', prepStart);
+$('prepBack').addEventListener('click', closePrep);
+
 // Coins fly from the gold container to the coin counter, ticking as they arrive.
 function coinFly(x, y, n) {
   const pill = el.coinPill.getBoundingClientRect(), tx = pill.left + 14, ty = pill.top + pill.height / 2;
@@ -1122,9 +1285,10 @@ function hangState() {
   return { th, thd, Lr };
 }
 
-function startGame(isDaily) {
+function startGame(isDaily, boosts) {
   audioInit();
   dailyRun = isDaily === true;
+  boosts = dailyRun ? {} : (boosts || {});        // boosters never apply to the daily challenge
   if (dailyRun && !TEST_DAY && daily.day !== dayKey()) daily = makeDaily();   // a new day began while the game was open
   runRng = dailyRun ? mulberry32(daily.seed) : null;
   st.runDay = dailyRun ? daily.day : '';
@@ -1135,13 +1299,17 @@ function startGame(isDaily) {
   st.debris = []; st.drop = null; st.wobble = st.wobbleV = 0; st.runT = 0; st.lastColor = -1;
   st.buoy = false; st.lastSpecial = false; st.saves = 0; st.runGold = 0; st.magnetSaves = 0;
   endFever(false); st.feverCount = 0;
+  st.continued = false;
+  st.buoy = !!boosts.buoy;
+  st.boostMagnet = boosts.magnet ? MAGNET_BOOST : 0;
+  st.boostSlow = !!boosts.slow;
   st.todBase = st.tod;
   applyHarbor();                // the daily challenge has its own harbor
   if (st.ship.blocks.length || st.ship.x !== 0) {
     startDepart(false);         // clear the old ship away, a fresh one sails in
   } else {
     st.mode = 'play';
-    if (dailyRun || !st.hang) spawnHang(!!st.hang);   // the daily run starts from the shared seed
+    if (dailyRun || st.boostMagnet || !st.hang) spawnHang(!!st.hang);   // daily: shared seed; magnet booster: first container
   }
   hud();
 }
@@ -1242,7 +1410,7 @@ function land(d) {
     SFX.land(0.8); SFX.perfect(st.combo); buzz([12, 30, 12]);
     if (XMAS && st.combo % 5 === 0) SFX.jingle();
     const word = st.combo > 3 ? 'Excellent' : 'Perfect';     // from the 4th perfect in a row
-    say(word + '!', st.combo > 3 ? 1.2 : 1.1, st.combo > 3 ? 1.0 : 1.1);
+    if (st.combo > 3) say('Excellent!', 1.2, 1.0);           // only the streak is called out
     addText(st.combo >= 2 ? word + ' ×' + st.combo : word, sh.x + x, top + CH + 14, { size: 22, color: feverHit ? '#ffb27a' : '#ffe2a8', w: 300 });
     if (feverHit) { addText('+' + pts, sh.x + x + 86, top + CH + 14, { size: 17, color: '#ffd2a8', w: 600 }); sparkle(sh.x + x, top + CH * 0.6); }
   } else {
@@ -1482,7 +1650,14 @@ function update(dt, rdt) {
 
   if (st.mode === 'fall') {
     st.overT += rdt;
-    if ((st.debris.length === 0 && st.overT > 1.2) || st.overT > 4) showOver();
+    if ((st.debris.length === 0 && st.overT > 1.2) || st.overT > 4) { if (canContinue()) showOffer(); else showOver(); }
+  }
+  if (st.mode === 'offer') {
+    st.offerT -= rdt;
+    $('offerBar').style.transform = `scaleX(${clamp(st.offerT / OFFER_TIME, 0, 1)})`;
+    $('offerYes').disabled = st.clock < st.offerReady;
+    if (params.has('autocontinue') && st.clock > st.offerReady + 0.2) acceptOffer();   // test helper
+    else if (st.offerT <= 0) declineOffer();
   }
 
   for (const q of st.particles) {
@@ -1514,7 +1689,11 @@ function update(dt, rdt) {
 }
 
 function autoplay() {
-  if (st.mode === 'title' && st.clock > 1.2) { startGame(params.has('daily')); return; }
+  if (st.mode === 'title' && st.clock > 1.2) {         // ?boost=buoy,magnet,slow starts with those boosters
+    const boosts = {};
+    (params.get('boost') || '').split(',').filter(Boolean).forEach(id => { boosts[id] = true; });
+    startGame(params.has('daily'), boosts); return;
+  }
   if (st.mode !== 'play' || !st.hang || st.drop || st.hang.spawn < 1) return;
   const { th, thd, Lr } = hangState(), Lc = Lr + CH / 2, pv = pivot();
   const x0 = pv.x + Lc * Math.sin(th), y0 = pv.y - Lc * Math.cos(th);
@@ -1525,7 +1704,7 @@ function autoplay() {
   const under = st.ship.blocks[st.ship.blocks.length - 1];
   const n = st.ships * PER_SHIP + st.ship.blocks.length;
   const magOff = params.has('magtest') && st.hang.c.sp === 'magnet' ? 20 : 0;   // test helper: let the magnet do the work
-  const target = (under ? under.x : 0) + magOff + (AUTO_FAIL && n + 1 >= AUTO_FAIL ? 75 : 0);
+  const target = (under ? under.x : 0) + magOff + (AUTO_FAIL && n + 1 >= AUTO_FAIL && !(st.continued && params.has('autocontinue')) ? 75 : 0);
   if (Math.abs(xl - target) < 3) release();
 }
 
@@ -2455,19 +2634,30 @@ addEventListener('keydown', e => {
   if (st.shopOpen) { if (e.code === 'Escape') closeShop(); return; }
   if (st.boardOpen) { if (e.code === 'Escape') closeBoard(); return; }
   if (st.missionsOpen) { if (e.code === 'Escape') closeMissions(); return; }
+  if (prep.open) {
+    if (e.code === 'Escape') closePrep();
+    else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); prepStart(); }
+    return;
+  }
+  if (st.mode === 'offer') {                     // only a deliberate click spends coins
+    if (e.code === 'Escape') declineOffer();
+    if (e.code === 'Space' || e.code === 'Enter') e.preventDefault();
+    return;
+  }
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (e.repeat) return;
-    if (st.mode === 'title') startGame();
-    else if (st.mode === 'over') { if (st.clock > st.overReady) startGame(dailyRun); }
+    if (st.mode === 'title') playNormal();
+    else if (st.mode === 'over') { if (st.clock > st.overReady) again(); }
     else act();
   } else if (e.code === 'KeyD' && st.mode === 'title') startGame(true);
   else if (e.code === 'Escape' && st.mode === 'over') goHome();
   else if (e.code === 'KeyM') toggleMute();
 });
-$('playBtn').addEventListener('click', () => startGame(false));
+const again = () => { if (dailyRun) startGame(true); else playNormal(); };
+$('playBtn').addEventListener('click', playNormal);
 $('dailyBtn').addEventListener('click', () => startGame(true));
-$('againBtn').addEventListener('click', () => startGame(dailyRun));
+$('againBtn').addEventListener('click', again);
 $('overHome').addEventListener('click', goHome);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -3047,6 +3237,10 @@ if (params.has('ff') && params.has('mfill')) {     // test helper: 1 = all done,
   titleMeta();
 }
 if (params.has('missions')) openMissions();
+if (params.has('ff') && params.has('prep')) {          // test helper: ?prep or ?prep=buoy,slow (picked)
+  openPrep();
+  (params.get('prep') || '').split(',').filter(Boolean).forEach(id => $('prepList').querySelector(`[data-boost="${id}"]`).click());
+}
 if (params.has('ff') && params.has('mclick')) {    // test helper: press every Claim and report the coins
   for (let k = 0, b; k < 10 && (b = $('missions').querySelector('[data-claim]')); k++) b.click();
   document.body.dataset.test = `coins=${coins} claimed=${mState.claimed.length} bonus=${mState.bonus} saved=${store.get('missions', '')}`;
@@ -3056,7 +3250,7 @@ if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : '
 if (params.has('ff')) document.body.classList.add('notrans');
 if (params.has('ff')) for (let i = 0, n = (+params.get('ff') || 0) * 60; i < n; i++) update(1 / 60, 1 / 60);
 if (params.has('ff') && params.has('dump')) {         // test helper: game state for --dump-dom
-  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves, voice: VOICE.ok, said: VOICE.count, lastSaid: VOICE.last });
+  document.body.dataset.test = JSON.stringify({ mode: st.mode, score: st.score, blocks: st.blocksRun, buoy: st.buoy, saves: st.saves || 0, coins, ships: st.ships, fever: st.fever, feverCount: st.feverCount, music: MUSIC.on, gold: st.runGold, magnet: st.magnetSaves, voice: VOICE.ok, said: VOICE.count, lastSaid: VOICE.last, continued: st.continued, boostMagnet: st.boostMagnet, boostSlow: st.boostSlow, offer: !$('offer').classList.contains('hidden') });
 }
 if (params.has('ff') && params.has('after')) {        // test helper: show a screen after the fast-forward
   const a = params.get('after');
