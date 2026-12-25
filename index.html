@@ -255,6 +255,10 @@
   .namerow input::placeholder { color: rgba(255, 255, 255, .45); }
   .namerow input:focus { border-color: rgba(255, 226, 168, .8); }
   .namerow .buy { width: auto; margin: 0; padding: 0 20px; height: 42px; }
+  .namerow .buy:disabled { opacity: .6; }
+  .nameform label.err, .formmsg { color: #ffb8a8; }
+  .formmsg { min-height: 16px; margin-top: 8px; font-size: 12px; text-align: center; }
+  .formmsg:empty { display: none; }
   #board .nameform { margin: 12px 0 0; }
   .bhead { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; padding: 14px 14px 8px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .55; }
   .blist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; margin: 0 -2px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; min-height: 120px; }
@@ -343,7 +347,7 @@
       <div><span>Coins</span><b id="overCoins">0</b></div>
     </div>
     <form class="nameform" id="nameForm" hidden>
-      <label for="nameInput">Put your score on the board</label>
+      <label for="nameInput" id="nameLabel">Put your score on the board</label>
       <div class="namerow">
         <input id="nameInput" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="done">
         <button class="buy price" type="submit">Save</button>
@@ -376,6 +380,7 @@
         <input id="renameInput" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="done">
         <button class="buy price" type="submit">Save</button>
       </div>
+      <div class="formmsg" id="renameMsg"></div>
     </form>
     <div class="bfoot" id="boardFoot"></div>
     <button class="play done" id="boardDone">Done</button>
@@ -2088,18 +2093,33 @@ function savePending(run) {
 function clearPending() { try { localStorage.removeItem(KEY + 'pending'); } catch (e) {} }
 function setRankLine(text, muted) { const r = $('rankLine'); r.textContent = text; r.classList.toggle('muted', !!muted); }
 
-async function submitRun(run) {
+function askName(message) {
+  const label = $('nameLabel');
+  label.textContent = message || 'Put your score on the board';
+  label.classList.toggle('err', !!message);
+  $('nameForm').hidden = false;
+}
+async function submitRun(run, name = playerName) {
   setRankLine('Saving to the scoreboard…', true);
   try {
     const rows = await rpc('stack_harbor_submit', {
-      p_device: deviceId, p_name: playerName, p_score: run.score, p_streak: run.streak, p_ships: run.ships, p_blocks: run.blocks
+      p_device: deviceId, p_name: name, p_score: run.score, p_streak: run.streak, p_ships: run.ships, p_blocks: run.blocks
     });
+    if (name !== playerName) { playerName = name; store.set('name', name); }
     clearPending();
     const row = rows && rows[0];
     if (row && row.best <= run.score) { lastRank = row.rank; updateShare(run); }
     if (row) setRankLine(row.best > run.score ? `Rank #${row.rank} · your best is ${row.best}` : `Rank #${row.rank} on the scoreboard`);
     else setRankLine('');
   } catch (e) {
+    if (/name taken/i.test(e.message)) {
+      setRankLine('');
+      if (name === playerName) { playerName = ''; store.set('name', ''); }   // someone else owns the saved name
+      $('nameInput').value = name;
+      askName(`“${name}” is taken. Try another name.`);
+      $('nameInput').select();
+      return;
+    }
     if (/too many/i.test(e.message)) { setRankLine('Saved a moment ago. Try again in a few seconds.', true); savePending(run); return; }
     if (/not possible/i.test(e.message)) { setRankLine('This score could not be checked, so it was not posted.', true); return; }
     savePending(run);
@@ -2126,17 +2146,16 @@ function boardAfterRun(run) {
   setRankLine('');
   $('nameForm').hidden = true;
   if (!boardOn || run.score <= 0) return;
-  if (!playerName) { $('nameForm').hidden = false; $('nameInput').value = ''; return; }
+  if (!playerName) { $('nameInput').value = ''; askName(); return; }
   submitRun(run);
 }
 $('nameForm').addEventListener('submit', e => {
   e.preventDefault();
   const n = cleanName($('nameInput').value);
   if (!n) { $('nameInput').focus(); return; }
-  playerName = n; store.set('name', n);
   $('nameForm').hidden = true;
   $('nameInput').blur();
-  if (lastRun) submitRun(lastRun);
+  if (lastRun) submitRun(lastRun, n);      // the name is kept only once the server accepts it
 });
 
 async function loadBoard() {
@@ -2166,16 +2185,24 @@ function renderBoardFoot() {
   const f = $('boardFoot');
   f.innerHTML = playerName ? `Playing as <b>${esc(playerName)}</b><button type="button" id="renameBtn">Change</button>` : 'Finish a run to put your name on the board.';
   const b = $('renameBtn');
-  if (b) b.addEventListener('click', () => { $('renameForm').hidden = false; $('renameInput').value = playerName; $('renameInput').focus(); });
+  if (b) b.addEventListener('click', () => { $('renameMsg').textContent = ''; $('renameForm').hidden = false; $('renameInput').value = playerName; $('renameInput').focus(); });
 }
 $('renameForm').addEventListener('submit', async e => {
   e.preventDefault();
   const n = cleanName($('renameInput').value);
   if (!n) return;
-  playerName = n; store.set('name', n);
-  $('renameForm').hidden = true; $('renameInput').blur();
-  try { await rpc('stack_harbor_submit', { p_device: deviceId, p_name: n, p_score: 0, p_streak: 0, p_ships: 0, p_blocks: 0 }); } catch (err) {}
-  loadBoard();
+  const btn = $('renameForm').querySelector('button'), msg = $('renameMsg');
+  btn.disabled = true; msg.textContent = '';
+  try {
+    await rpc('stack_harbor_submit', { p_device: deviceId, p_name: n, p_score: 0, p_streak: 0, p_ships: 0, p_blocks: 0 });
+    playerName = n; store.set('name', n);
+    $('renameForm').hidden = true; $('renameInput').blur();
+    loadBoard();
+  } catch (err) {
+    msg.textContent = /name taken/i.test(err.message) ? `“${n}” is taken. Try another name.`
+      : /too many/i.test(err.message) ? 'Please wait a few seconds and try again.'
+      : 'Could not save. Check your connection.';
+  } finally { btn.disabled = false; }
 });
 function openBoard() {
   audioInit();
@@ -2196,8 +2223,12 @@ if (params.has('ff') && params.has('mockboard')) {      // test helper: sample d
   boardOn = true;
   const names = ['Mira', 'Captain Heron', 'Tomas', 'Ayu', 'Kenji', 'Lena', 'Dien', 'Rafi', 'Sora', 'Bea'];
   const rows = names.map((n, i) => ({ rank: i + 1, name: n, score: 640 - i * 47, best_streak: 30 - i * 2, ships: 6 - (i >> 1), is_you: i === 6 }));
-  rpc = async fn => fn === 'stack_harbor_top' ? rows : [{ rank: 7, best: 358 }];
+  rpc = async (fn, body) => {
+    if (params.get('mockboard') === 'taken' && body && body.p_name === 'Mira') throw new Error('name taken');
+    return fn === 'stack_harbor_top' ? rows : [{ rank: 7, best: 358 }];
+  };
   if (!playerName && params.get('mockboard') === 'named') playerName = 'Dien';
+  if (params.get('mockboard') === 'taken') playerName = 'Mira';
 }
 if (boardOn) {
   $('boardBtn').hidden = false;

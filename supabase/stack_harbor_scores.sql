@@ -4,7 +4,8 @@
 -- Clients never touch the table directly: RLS is on with no policies, and the
 -- browser only calls the two functions below with the publishable key.
 -- stack_harbor_submit checks that a score is possible for the number of
--- containers stacked and limits each device to one submission every 5 seconds.
+-- containers stacked, limits each device to one submission every 5 seconds,
+-- and refuses a name another device already uses ("name taken").
 
 create table if not exists public.stack_harbor_scores (
   device_id   uuid primary key,
@@ -18,6 +19,20 @@ create table if not exists public.stack_harbor_scores (
 
 alter table public.stack_harbor_scores enable row level security;
 revoke all on table public.stack_harbor_scores from anon, authenticated;
+
+-- Names are unique, ignoring upper/lower case. Existing duplicates are fixed first:
+-- the earliest holder keeps the name, later ones get a short suffix from their device id.
+with d as (
+  select device_id, name,
+         row_number() over (partition by lower(name) order by achieved_at, device_id) as n
+  from public.stack_harbor_scores
+)
+update public.stack_harbor_scores s
+set name = left(d.name, 11) || '-' || substr(replace(s.device_id::text, '-', ''), 1, 4)
+from d
+where d.device_id = s.device_id and d.n > 1;
+
+create unique index if not exists stack_harbor_scores_name_unique on public.stack_harbor_scores (lower(name));
 
 -- Save a finished run. Keeps the best score per device; the name always updates.
 create or replace function public.stack_harbor_submit(
@@ -42,20 +57,29 @@ begin
     raise exception 'score not possible';
   end if;
 
+  if exists (select 1 from public.stack_harbor_scores x
+             where lower(x.name) = lower(v_name) and x.device_id <> p_device) then
+    raise exception 'name taken';
+  end if;
+
   select s.updated_at into v_last from public.stack_harbor_scores s where s.device_id = p_device;
   if v_last is not null and v_last > now() - interval '5 seconds' then
     raise exception 'too many submissions';
   end if;
 
-  insert into public.stack_harbor_scores as s (device_id, name, score, best_streak, ships, achieved_at, updated_at)
-  values (p_device, v_name, p_score, p_streak, p_ships, now(), now())
-  on conflict (device_id) do update set
-    name        = excluded.name,
-    best_streak = case when excluded.score > s.score then excluded.best_streak else s.best_streak end,
-    ships       = case when excluded.score > s.score then excluded.ships else s.ships end,
-    achieved_at = case when excluded.score > s.score then now() else s.achieved_at end,
-    score       = greatest(s.score, excluded.score),
-    updated_at  = now();
+  begin
+    insert into public.stack_harbor_scores as s (device_id, name, score, best_streak, ships, achieved_at, updated_at)
+    values (p_device, v_name, p_score, p_streak, p_ships, now(), now())
+    on conflict (device_id) do update set
+      name        = excluded.name,
+      best_streak = case when excluded.score > s.score then excluded.best_streak else s.best_streak end,
+      ships       = case when excluded.score > s.score then excluded.ships else s.ships end,
+      achieved_at = case when excluded.score > s.score then now() else s.achieved_at end,
+      score       = greatest(s.score, excluded.score),
+      updated_at  = now();
+  exception when unique_violation then
+    raise exception 'name taken';            -- two devices claimed the same name at the same moment
+  end;
 
   return query
     select r.rank, r.score
