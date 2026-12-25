@@ -89,7 +89,7 @@
     transition: opacity .6s ease, visibility .6s; pointer-events: none;
   }
   .screen.hidden { opacity: 0; visibility: hidden; }
-  .screen button { pointer-events: auto; }
+  .screen button, .screen input, .card { pointer-events: auto; }
   .brand { text-align: center; text-shadow: 0 2px 30px rgba(10, 20, 40, .3); }
   .kicker { font-size: 11px; letter-spacing: .34em; text-transform: uppercase; font-weight: 600; opacity: .85; }
   h1 { margin: 14px 0 12px; font-size: clamp(44px, 8vw, 76px); font-weight: 200; letter-spacing: .02em; line-height: 1; }
@@ -124,7 +124,7 @@
   }
   .newbest.hide { visibility: hidden; }
   .stats {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 22px 0 24px; padding: 16px 0;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 18px 0 22px; padding: 16px 0;
     border-top: 1px solid rgba(255, 255, 255, .12); border-bottom: 1px solid rgba(255, 255, 255, .12);
   }
   .stats span { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .62; }
@@ -154,7 +154,7 @@
   .link.install svg { width: 15px; height: 15px; }
 
   /* ---------- Shop ---------- */
-  #shop { justify-content: flex-start; padding: 0; }
+  #shop, #board { justify-content: flex-start; padding: 0; }
   .sheet {
     pointer-events: auto; width: 100%; max-height: 60vh; box-sizing: border-box; display: flex; flex-direction: column;
     padding: calc(env(safe-area-inset-top) + 20px) 18px 18px;
@@ -166,7 +166,7 @@
   }
   .screen.hidden .sheet { transform: translateY(-40px); }
   @media (min-width: 900px) {
-    #shop { justify-content: center; align-items: flex-start; padding-left: 28px; }
+    #shop, #board { justify-content: center; align-items: flex-start; padding-left: 28px; }
     .sheet { width: 440px; max-height: calc(100vh - 56px); border-radius: 28px; border: 1px solid rgba(255, 255, 255, .14); padding-top: 24px; }
     .screen.hidden .sheet { transform: translateX(-40px); }
   }
@@ -216,6 +216,42 @@
     background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .16) 0 1.5px, transparent 1.5px 6px), linear-gradient(rgba(255, 255, 255, .12), rgba(0, 0, 0, .14));
     box-shadow: 0 3px 6px rgba(0, 0, 0, .25);
   }
+  /* ---------- Scoreboard ---------- */
+  .round[hidden], .link[hidden] { display: none; }
+  .links { display: flex; justify-content: center; gap: 2px; }
+  .rankline { min-height: 18px; margin-top: 12px; font-size: 13px; color: var(--gold); }
+  .rankline.muted { color: rgba(255, 255, 255, .65); }
+  .nameform { margin: 4px 0 18px; }
+  .nameform[hidden] { display: none; }
+  .nameform label { display: block; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; margin-bottom: 9px; }
+  .namerow { display: flex; gap: 8px; }
+  .namerow input {
+    flex: 1; min-width: 0; height: 42px; box-sizing: border-box; padding: 0 16px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); color: #fff;
+    font: 500 16px var(--font); outline: none; -webkit-user-select: text; user-select: text;
+  }
+  .namerow input::placeholder { color: rgba(255, 255, 255, .45); }
+  .namerow input:focus { border-color: rgba(255, 226, 168, .8); }
+  .namerow .buy { width: auto; margin: 0; padding: 0 20px; height: 42px; }
+  #board .nameform { margin: 12px 0 0; }
+  .bhead { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; padding: 14px 14px 8px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .55; }
+  .blist { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; margin: 0 -2px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; min-height: 120px; }
+  .brow {
+    display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 12px; padding: 9px 14px 9px 12px;
+    border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid transparent;
+  }
+  .brow.you { border-color: rgba(255, 226, 168, .75); background: rgba(255, 226, 168, .08); }
+  .brow.apart { margin-top: 10px; }
+  .brank { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, .08); font-variant-numeric: tabular-nums; }
+  .brank.r1 { background: linear-gradient(#ffeab4, #d6a13f); color: #3a2a08; }
+  .brank.r2 { background: linear-gradient(#f3f6fa, #a9b3c1); color: #1f2633; }
+  .brank.r3 { background: linear-gradient(#f5cba6, #b57349); color: #3a1f0c; }
+  .bname { min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bsub { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; opacity: .6; letter-spacing: .03em; }
+  .bscore { font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .bmsg { padding: 30px 10px; text-align: center; opacity: .72; font-size: 14px; line-height: 1.5; }
+  .bfoot { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 12px; min-height: 22px; font-size: 13px; opacity: .9; }
+  .bfoot button { border: 0; background: none; color: var(--gold); font: 600 13px var(--font); cursor: pointer; padding: 4px; }
   .mini.ribbon::before { content: ''; position: absolute; top: -3px; bottom: -3px; left: 60%; width: 5px; background: var(--trim); }
   .mini.ribbon::after { left: 0 !important; right: 0 !important; height: 4px !important; margin-top: -2px !important; }
   .tag.holiday { background: rgba(184, 50, 58, .85); }
@@ -259,6 +295,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2A2 2 0 0 1 15.8 21H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
         <span class="badge" id="shopBadge"></span>
       </button>
+      <button class="round" id="boardBtn" aria-label="Scoreboard" title="Scoreboard" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4M12 13v3M9 20h6M10 16h4v4h-4z"/></svg>
+      </button>
     </div>
     <div class="meta"><span>Best <b id="bestT">0</b></span><span class="sep"></span><span><span class="coin"></span> <b id="coinsT">0</b></span></div>
     <div class="hint" id="hint">Tap anywhere or press Space</div>
@@ -274,13 +313,46 @@
     <div class="kicker" id="overKicker">Overboard</div>
     <div class="big" id="overScore">0</div>
     <div class="newbest hide" id="newBest">New best</div>
+    <div class="rankline" id="rankLine"></div>
     <div class="stats">
       <div><span>Best</span><b id="overBest">0</b></div>
-      <div><span>Ships sent</span><b id="overShips">0</b></div>
+      <div><span>Streak</span><b id="overStreak">0</b></div>
+      <div><span>Ships</span><b id="overShips">0</b></div>
       <div><span>Coins</span><b id="overCoins">0</b></div>
     </div>
+    <form class="nameform" id="nameForm" hidden>
+      <label for="nameInput">Put your score on the board</label>
+      <div class="namerow">
+        <input id="nameInput" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="done">
+        <button class="buy price" type="submit">Save</button>
+      </div>
+    </form>
     <button class="play" id="againBtn">Play again</button>
-    <button class="link" id="overShop">Harbor shop</button>
+    <div class="links">
+      <button class="link" id="overBoard" hidden>Scoreboard</button>
+      <button class="link" id="overShop">Harbor shop</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="board">
+  <div class="sheet" role="dialog" aria-label="Scoreboard">
+    <div class="sheet-head">
+      <div><div class="kicker">Scoreboard</div><h2>Top captains</h2></div>
+      <button class="icon" id="boardRefresh" aria-label="Refresh" title="Refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
+      </button>
+    </div>
+    <div class="bhead"><span>Rank</span><span>Captain</span><span>Score</span></div>
+    <div class="blist" id="boardList"></div>
+    <form class="nameform" id="renameForm" hidden>
+      <div class="namerow">
+        <input id="renameInput" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="done">
+        <button class="buy price" type="submit">Save</button>
+      </div>
+    </form>
+    <div class="bfoot" id="boardFoot"></div>
+    <button class="play done" id="boardDone">Done</button>
   </div>
 </div>
 
@@ -299,6 +371,7 @@
   </div>
 </div>
 
+<script src="config.js"></script>
 <script>
 (() => {
 'use strict';
@@ -628,7 +701,7 @@ function startGame() {
   el.title.classList.add('hidden');
   el.over.classList.add('hidden');
   el.hud.classList.add('on');
-  st.score = 0; st.combo = 0; st.ships = 0; st.runCoins = 0; st.perfectsShip = 0;
+  st.score = 0; st.combo = 0; st.ships = 0; st.runCoins = 0; st.perfectsShip = 0; st.bestStreak = 0; st.blocksRun = 0;
   st.debris = []; st.drop = null; st.wobble = st.wobbleV = 0;
   st.todBase = st.tod;
   if (st.ship.blocks.length || st.ship.x !== 0) {
@@ -682,7 +755,8 @@ function land(d) {
   bl.push(b);
 
   let pts = 1;
-  if (perfect) { st.combo++; st.perfectsShip++; pts += Math.min(st.combo, 8); }
+  st.blocksRun++;
+  if (perfect) { st.combo++; st.perfectsShip++; pts += Math.min(st.combo, 8); st.bestStreak = Math.max(st.bestStreak, st.combo); }
   else st.combo = 0;
   st.score += pts;
   bump(el.score);
@@ -748,7 +822,9 @@ function showOver() {
   $('newBest').classList.toggle('hide', !isBest || st.score === 0);
   $('overBest').textContent = best;
   $('overShips').textContent = st.ships;
+  $('overStreak').textContent = '×' + st.bestStreak;
   $('overCoins').textContent = '+' + st.runCoins;
+  boardAfterRun({ score: st.score, streak: st.bestStreak, ships: st.ships, blocks: st.blocksRun });
   el.hud.classList.remove('on');
   el.over.classList.remove('hidden');
   st.overReady = st.clock + 0.6;
@@ -1763,7 +1839,9 @@ addEventListener('pointerdown', e => {
 // iOS only unlocks audio on these events, so retry there too until the context runs.
 ['touchend', 'click'].forEach(t => addEventListener(t, () => { if (!AU.unlocked || AU.ctx.state !== 'running') audioInit(); }, { passive: true }));
 addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;          // typing a name
   if (st.shopOpen) { if (e.code === 'Escape') closeShop(); return; }
+  if (st.boardOpen) { if (e.code === 'Escape') closeBoard(); return; }
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (e.repeat) return;
@@ -1945,11 +2023,162 @@ $('installBtn').addEventListener('click', async () => {
   $('installBtn').hidden = true;
 });
 
+/* ================= Scoreboard (Supabase) ================= */
+const CFG = window.STACK_HARBOR_CONFIG || {};
+const SB = { url: String(CFG.supabaseUrl || '').replace(/\/+$/, ''), key: String(CFG.publishableKey || '') };
+let boardOn = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SB.url) && SB.key.length > 20 && !/^sb_secret_/.test(SB.key);
+const uuid = () => {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
+let deviceId = store.get('device', '');
+if (!/^[0-9a-f-]{36}$/.test(deviceId)) { deviceId = uuid(); store.set('device', deviceId); }
+let playerName = store.get('name', '');
+let lastRun = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
+async function rpc(fn, body) {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const r = await fetch(`${SB.url}/rest/v1/rpc/${fn}`, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { apikey: SB.key, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const text = await r.text();
+    if (!r.ok) { let msg = text; try { msg = JSON.parse(text).message || text; } catch (e) {} throw new Error(msg); }
+    return text ? JSON.parse(text) : null;
+  } finally { clearTimeout(timer); }
+}
+function savePending(run) {
+  let prev = null;
+  try { prev = JSON.parse(store.get('pending', 'null')); } catch (e) {}
+  if (!prev || run.score > prev.score) store.set('pending', JSON.stringify(run));
+}
+function clearPending() { try { localStorage.removeItem(KEY + 'pending'); } catch (e) {} }
+function setRankLine(text, muted) { const r = $('rankLine'); r.textContent = text; r.classList.toggle('muted', !!muted); }
+
+async function submitRun(run) {
+  setRankLine('Saving to the scoreboard…', true);
+  try {
+    const rows = await rpc('stack_harbor_submit', {
+      p_device: deviceId, p_name: playerName, p_score: run.score, p_streak: run.streak, p_ships: run.ships, p_blocks: run.blocks
+    });
+    clearPending();
+    const row = rows && rows[0];
+    if (row) setRankLine(row.best > run.score ? `Rank #${row.rank} · your best is ${row.best}` : `Rank #${row.rank} on the scoreboard`);
+    else setRankLine('');
+  } catch (e) {
+    if (/too many/i.test(e.message)) { setRankLine('Saved a moment ago. Try again in a few seconds.', true); savePending(run); return; }
+    if (/not possible/i.test(e.message)) { setRankLine('This score could not be checked, so it was not posted.', true); return; }
+    savePending(run);
+    setRankLine('Offline. Your score will be posted next time.', true);
+  }
+}
+function boardAfterRun(run) {
+  lastRun = run;
+  setRankLine('');
+  $('nameForm').hidden = true;
+  if (!boardOn || run.score <= 0) return;
+  if (!playerName) { $('nameForm').hidden = false; $('nameInput').value = ''; return; }
+  submitRun(run);
+}
+$('nameForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = cleanName($('nameInput').value);
+  if (!n) { $('nameInput').focus(); return; }
+  playerName = n; store.set('name', n);
+  $('nameForm').hidden = true;
+  $('nameInput').blur();
+  if (lastRun) submitRun(lastRun);
+});
+
+async function loadBoard() {
+  const list = $('boardList');
+  list.innerHTML = '<div class="bmsg">Loading the scoreboard…</div>';
+  renderBoardFoot();
+  try {
+    const rows = await rpc('stack_harbor_top', { p_device: deviceId, p_limit: 50 }) || [];
+    if (!rows.length) { list.innerHTML = '<div class="bmsg">No scores yet.<br>Be the first captain on the board.</div>'; return; }
+    let prevRank = 0;
+    list.innerHTML = rows.map(r => {
+      const apart = r.rank > prevRank + 1 && prevRank > 0 ? ' apart' : '';
+      prevRank = r.rank;
+      const medal = r.rank <= 3 ? ' r' + r.rank : '';
+      const ships = r.ships === 1 ? '1 ship' : r.ships + ' ships';
+      return `<div class="brow${r.is_you ? ' you' : ''}${apart}"><span class="brank${medal}">${r.rank}</span>
+        <span class="bname">${esc(r.name)}${r.is_you ? ' (you)' : ''}<span class="bsub">Perfect streak ×${r.best_streak} · ${ships}</span></span>
+        <span class="bscore">${r.score}</span></div>`;
+    }).join('');
+    const you = list.querySelector('.brow.you');
+    if (you) you.scrollIntoView({ block: 'nearest' });
+  } catch (e) {
+    list.innerHTML = '<div class="bmsg">Could not load the scoreboard.<br>Check your connection and try again.</div>';
+  }
+}
+function renderBoardFoot() {
+  const f = $('boardFoot');
+  f.innerHTML = playerName ? `Playing as <b>${esc(playerName)}</b><button type="button" id="renameBtn">Change</button>` : 'Finish a run to put your name on the board.';
+  const b = $('renameBtn');
+  if (b) b.addEventListener('click', () => { $('renameForm').hidden = false; $('renameInput').value = playerName; $('renameInput').focus(); });
+}
+$('renameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const n = cleanName($('renameInput').value);
+  if (!n) return;
+  playerName = n; store.set('name', n);
+  $('renameForm').hidden = true; $('renameInput').blur();
+  try { await rpc('stack_harbor_submit', { p_device: deviceId, p_name: n, p_score: 0, p_streak: 0, p_ships: 0, p_blocks: 0 }); } catch (err) {}
+  loadBoard();
+});
+function openBoard() {
+  audioInit();
+  st.boardOpen = true;
+  el.title.classList.add('hidden');
+  el.over.classList.add('hidden');
+  $('renameForm').hidden = true;
+  $('board').classList.remove('hidden');
+  loadBoard();
+}
+function closeBoard() {
+  st.boardOpen = false;
+  $('board').classList.add('hidden');
+  if (st.mode === 'title') el.title.classList.remove('hidden');
+  else if (st.mode === 'over') el.over.classList.remove('hidden');
+}
+if (params.has('ff') && params.has('mockboard')) {      // test helper: sample data, no network
+  boardOn = true;
+  const names = ['Mira', 'Captain Heron', 'Tomas', 'Ayu', 'Kenji', 'Lena', 'Dien', 'Rafi', 'Sora', 'Bea'];
+  const rows = names.map((n, i) => ({ rank: i + 1, name: n, score: 640 - i * 47, best_streak: 30 - i * 2, ships: 6 - (i >> 1), is_you: i === 6 }));
+  rpc = async fn => fn === 'stack_harbor_top' ? rows : [{ rank: 7, best: 358 }];
+  if (!playerName && params.get('mockboard') === 'named') playerName = 'Dien';
+}
+if (boardOn) {
+  $('boardBtn').hidden = false;
+  $('overBoard').hidden = false;
+  $('boardBtn').addEventListener('click', openBoard);
+  $('overBoard').addEventListener('click', openBoard);
+  $('boardDone').addEventListener('click', closeBoard);
+  $('boardRefresh').addEventListener('click', loadBoard);
+  // a score saved while offline goes up on the next visit
+  let pending = null;
+  try { pending = JSON.parse(store.get('pending', 'null')); } catch (e) {}
+  if (pending && playerName && pending.score > 0) {
+    rpc('stack_harbor_submit', { p_device: deviceId, p_name: playerName, p_score: pending.score, p_streak: pending.streak, p_ships: pending.ships, p_blocks: pending.blocks })
+      .then(clearPending).catch(() => {});
+  }
+}
+
 if (XMAS) $('titleKicker').textContent = 'Merry Christmas · Double coins';
 
 titleMeta();
 spawnHang(true);
 hud();
+if (params.has('board') && boardOn) openBoard();
 if (params.has('shop')) { shopTab = params.get('shop') === 'skins' ? 'skins' : 'harbors'; openShop(); }
 // Test helper: ?ff=SECONDS runs the simulation ahead before the first frame.
 if (params.has('ff')) document.body.classList.add('notrans');

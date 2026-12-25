@@ -1,0 +1,94 @@
+-- Stack Harbor scoreboard.
+-- Run once in the Supabase SQL editor of the game's project. Safe to run again.
+--
+-- Clients never touch the table directly: RLS is on with no policies, and the
+-- browser only calls the two functions below with the publishable key.
+-- stack_harbor_submit checks that a score is possible for the number of
+-- containers stacked and limits each device to one submission every 5 seconds.
+
+create table if not exists public.stack_harbor_scores (
+  device_id   uuid primary key,
+  name        text not null check (char_length(name) between 1 and 16),
+  score       integer not null default 0 check (score between 0 and 1000000),
+  best_streak integer not null default 0 check (best_streak >= 0),
+  ships       integer not null default 0 check (ships >= 0),
+  achieved_at timestamptz not null default now(),   -- when the best score was set (tie-break)
+  updated_at  timestamptz not null default now()    -- last submission (rate limit)
+);
+
+alter table public.stack_harbor_scores enable row level security;
+revoke all on table public.stack_harbor_scores from anon, authenticated;
+
+-- Save a finished run. Keeps the best score per device; the name always updates.
+create or replace function public.stack_harbor_submit(
+  p_device uuid, p_name text, p_score integer, p_streak integer, p_ships integer, p_blocks integer
+)
+returns table (rank bigint, best integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text := left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 16);
+  v_last timestamptz;
+begin
+  if p_device is null or v_name = '' then
+    raise exception 'name required';
+  end if;
+  -- Each container scores at most 9 points (1 + a streak bonus capped at 8).
+  if p_blocks is null or p_score is null or p_streak is null or p_ships is null
+     or p_blocks < 0 or p_blocks > 5000 or p_score < 0 or p_streak < 0 or p_ships < 0
+     or p_score > p_blocks * 9 or p_streak > p_blocks or p_ships > p_blocks / 10 then
+    raise exception 'score not possible';
+  end if;
+
+  select s.updated_at into v_last from public.stack_harbor_scores s where s.device_id = p_device;
+  if v_last is not null and v_last > now() - interval '5 seconds' then
+    raise exception 'too many submissions';
+  end if;
+
+  insert into public.stack_harbor_scores as s (device_id, name, score, best_streak, ships, achieved_at, updated_at)
+  values (p_device, v_name, p_score, p_streak, p_ships, now(), now())
+  on conflict (device_id) do update set
+    name        = excluded.name,
+    best_streak = case when excluded.score > s.score then excluded.best_streak else s.best_streak end,
+    ships       = case when excluded.score > s.score then excluded.ships else s.ships end,
+    achieved_at = case when excluded.score > s.score then now() else s.achieved_at end,
+    score       = greatest(s.score, excluded.score),
+    updated_at  = now();
+
+  return query
+    select r.rank, r.score
+    from (
+      select x.device_id, x.score, rank() over (order by x.score desc, x.achieved_at asc) as rank
+      from public.stack_harbor_scores x
+      where x.score > 0
+    ) r
+    where r.device_id = p_device;
+end;
+$$;
+
+-- Top players, plus the caller's own row when it is outside the top.
+create or replace function public.stack_harbor_top(p_device uuid default null, p_limit integer default 50)
+returns table (rank bigint, name text, score integer, best_streak integer, ships integer, is_you boolean)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with ranked as (
+    select s.device_id, s.name, s.score, s.best_streak, s.ships,
+           rank() over (order by s.score desc, s.achieved_at asc) as rank
+    from public.stack_harbor_scores s
+    where s.score > 0
+  )
+  select r.rank, r.name, r.score, r.best_streak, r.ships, coalesce(r.device_id = p_device, false)
+  from ranked r
+  where r.rank <= least(greatest(coalesce(p_limit, 50), 1), 100) or r.device_id = p_device
+  order by r.rank, r.name;
+$$;
+
+revoke all on function public.stack_harbor_submit(uuid, text, integer, integer, integer, integer) from public;
+revoke all on function public.stack_harbor_top(uuid, integer) from public;
+grant execute on function public.stack_harbor_submit(uuid, text, integer, integer, integer, integer) to anon, authenticated;
+grant execute on function public.stack_harbor_top(uuid, integer) to anon, authenticated;

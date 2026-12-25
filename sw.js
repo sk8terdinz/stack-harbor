@@ -1,9 +1,10 @@
 ﻿/* Stack Harbor service worker: the game works offline once it has been opened.
    Change VERSION whenever any cached file changes so phones pick up the update. */
-const VERSION = 'stack-harbor-v3';
+const VERSION = 'stack-harbor-v4';
 const FILES = [
   './',
   './index.html',
+  './config.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -26,16 +27,17 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  // The page itself: try the network first so updates arrive, fall back to the cached copy offline.
-  if (req.mode === 'navigate') {
+  // The page and its config: try the network first so updates arrive, fall back to the cached copy offline.
+  const isConfig = new URL(req.url).pathname.endsWith('/config.js');
+  if (req.mode === 'navigate' || isConfig) {
+    const key = isConfig ? './config.js' : './index.html';
     event.respondWith(
       fetch(req)
         .then(res => {
-          const copy = res.clone();
-          caches.open(VERSION).then(cache => cache.put('./index.html', copy));
+          if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(cache => cache.put(key, copy)); }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(key))
     );
     return;
   }
